@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Mohawk Mainline Live Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="map-embed.css">
+</head>
+<body>
+  <main class="rail-map" aria-label="Mohawk Mainline live train map">
+    <header class="map-header">
+      <div>
+        <p class="eyebrow">MOHAWK MAINLINE LIVE</p>
+        <h1>Live train map</h1>
+      </div>
+      <button class="fit-route" id="fitRoute" type="button">Fit Mohawk route</button>
+    </header>
+
+    <div class="map-toolbar" aria-label="Map layers">
+      <label><input id="toggleAmtrak" type="checkbox" checked> Amtrak live</label>
+      <label><input id="toggleHeritage" type="checkbox" checked> Heritage Units reports</label>
+      <span class="divider" aria-hidden="true"></span>
+      <span id="mapStatus" role="status">Loading live data…</span>
+    </div>
+
+    <div id="map" aria-label="Interactive map. Use plus and minus controls to zoom."></div>
+
+    <section class="map-summary" aria-label="Current map summary">
+      <div><strong id="amtrakCount">—</strong><span>Amtrak active</span></div>
+      <div><strong id="heritageCount">—</strong><span>Heritage Units reports</span></div>
+      <div><strong id="updatedAt">—</strong><span>Last refreshed</span></div>
+    </section>
+
+    <footer>
+      <span>Passenger positions: <a href="https://api.amtraker.com/docs" target="_blank" rel="noopener">Amtraker / Amtrak</a></span>
+      <span>Freight reports: <a href="https://heritageunits.com/" target="_blank" rel="noopener">Heritage Units</a></span>
+      <span>Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</span>
+    </footer>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="map-embed.js"></script>
+</body>
+</html>

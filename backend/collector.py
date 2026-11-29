@@ -5,7 +5,9 @@ from datetime import datetime
 import requests
 
 
-API_URL = "https://www.traintrackerus.com/api/amtrak/trains"
+# Amtraker publishes a browser-friendly JSON feed for active Amtrak trains.
+# Keep the Amtrak layer distinct from the Heritage Units-derived freight layer.
+API_URL = "https://api.amtraker.com/v3/trains"
 
 # Mohawk Subdivision bounding box
 MIN_LAT = 42.90
@@ -126,6 +128,7 @@ for train_group in api.values():
             "completedStops": completed,
             "totalStops": len(stations),
             "nextStop": next_stop,
+            "source": "Amtraker / Amtrak live data",
             "lastUpdate": datetime.now().strftime("%H:%M:%S")
         })
 
