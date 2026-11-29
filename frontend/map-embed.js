@@ -7,7 +7,7 @@
   const heritageLayer = L.layerGroup().addTo(map);
   let routeBounds;
 
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_28s6_2_927343ab0c211e0b246e6fbf", {
     maxZoom: 19,
     subdomains: "abcd",
     attribution: "© OpenStreetMap contributors © CARTO"
