@@ -106,14 +106,47 @@
     return best;
   }
 
+  function stopTime(value, timezone) {
+    if (!value) return "Unavailable";
+    const date = new Date(value);
+    if (Number.isNaN(date.valueOf())) return "Unavailable";
+    try { return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", timeZone: timezone || undefined, timeZoneName: "short" }).format(date); }
+    catch (_) { return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(date); }
+  }
+
+  function timingStatus(stop) {
+    if (!stop || !stop.schArr || !stop.arr) return { label: "Timing unavailable", kind: "unknown" };
+    const scheduled = Date.parse(stop.schArr), estimate = Date.parse(stop.arr);
+    if (!Number.isFinite(scheduled) || !Number.isFinite(estimate)) return { label: "Timing unavailable", kind: "unknown" };
+    const minutes = Math.round((estimate - scheduled) / 60000);
+    if (minutes > 0) return { label: `${minutes} min late`, kind: "late" };
+    if (minutes < 0) return { label: `${Math.abs(minutes)} min early`, kind: "early" };
+    return { label: "On time", kind: "on-time" };
+  }
+
+  function amtrakPopup(train) {
+    const stations = train.stations.filter(station => station && typeof station === "object");
+    const activeStops = stations.filter(station => !["cancelled", "canceled"].includes(String(station.status || "").toLowerCase()));
+    const completed = activeStops.filter(station => String(station.status || "").toLowerCase() === "departed").length;
+    const upcoming = activeStops.filter(station => String(station.status || "").toLowerCase() !== "departed").slice(0, 4);
+    const next = upcoming[0], utica = stations.find(station => station.code === "UCA");
+    const timing = timingStatus(next);
+    const percent = activeStops.length ? Math.round(completed / activeStops.length * 100) : 0;
+    const positionTime = train.lastValTS && !Number.isNaN(Date.parse(train.lastValTS)) ? new Date(train.lastValTS).toLocaleString() : "Unavailable";
+    const stops = upcoming.length ? upcoming.map(stop => {
+      const estimate = stopTime(stop.arr, stop.tz), scheduled = stopTime(stop.schArr, stop.tz);
+      const state = timingStatus(stop);
+      return `<li class="amtrak-stop"><div><strong>${escapeHtml(stop.name || stop.code || "Unnamed stop")}</strong><span>${escapeHtml(stop.status || "Status unavailable")} · ${escapeHtml(state.label)}</span></div><div class="amtrak-stop-time"><strong>${escapeHtml(estimate)}</strong><span>Scheduled ${escapeHtml(scheduled)}</span></div></li>`;
+    }).join("") : '<li class="amtrak-empty">No upcoming stops available.</li>';
+    return `<div class="amtrak-popup"><div class="amtrak-popup-head"><div><span class="amtrak-kicker">LIVE AMTRAK</span><h2>Train ${escapeHtml(train.trainNum)}</h2><p>${escapeHtml(train.routeName || "Route unavailable")}</p></div><span class="amtrak-timing ${timing.kind}">${escapeHtml(timing.label)}</span></div><p class="amtrak-timing-note">Timing based on next stop’s estimated arrival.</p><div class="amtrak-progress-head"><strong>Route progress</strong><span>${completed} of ${activeStops.length} stops departed</span></div><div class="amtrak-progress" role="progressbar" aria-label="Stops departed" aria-valuemin="0" aria-valuemax="${activeStops.length}" aria-valuenow="${completed}"><span style="width:${percent}%"></span></div><dl class="popup-grid amtrak-details"><dt>Next stop</dt><dd>${escapeHtml(next?.name || "Unavailable")}</dd><dt>Utica status</dt><dd>${escapeHtml(utica?.status || "Unavailable")}</dd><dt>Position updated</dt><dd>${escapeHtml(positionTime)}</dd></dl><div class="amtrak-stops-head"><strong>Upcoming stops</strong><span>Station local time</span></div><ul class="amtrak-stops">${stops}</ul><p class="popup-note">Passenger train with Utica in its stop list · Amtraker / Amtrak. Estimates may change.</p></div>`;
+  }
+
   function drawAmtrak(data) {
     amtrakLayer.clearLayers();
     const trains = Object.values(data).flat().filter(train => train && Array.isArray(train.stations) && train.stations.some(station => station.code === "UCA") && Number.isFinite(train.lat) && Number.isFinite(train.lon));
     for (const train of trains) {
-      const next = train.stations.find(station => !["departed", "cancelled", "canceled"].includes(String(station.status || "").toLowerCase()));
-      const utica = train.stations.find(station => station.code === "UCA");
       L.marker([train.lat, train.lon], { icon: markerIcon("AMTRAK", train.trainNum, "passenger"), keyboard: true, title: `Amtrak ${train.trainNum}` })
-        .bindPopup(popup(`Amtrak ${train.trainNum}`, [["Route", train.routeName], ["Next stop", next?.name || "Unavailable"], ["Utica status", utica.status || "Unavailable"], ["Position updated", train.lastValTS ? new Date(train.lastValTS).toLocaleString() : "Unavailable"]], "Passenger train with Utica in its stop list • Amtraker / Amtrak"))
+        .bindPopup(amtrakPopup(train), { maxWidth: 340, minWidth: 265, maxHeight: 260 })
         .addTo(amtrakLayer);
     }
     document.getElementById("amtrakCount").textContent = trains.length;

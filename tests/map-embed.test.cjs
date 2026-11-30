@@ -29,7 +29,7 @@ const heritage = { updated: 'test snapshot', raw: { map: [
   { lat: 43.1, lon: -75.23, name: 'Other railroad', reports: [{ loco: 'NYSW1234 - NYSW paint' }] },
   { lat: 43.1, lon: -75.23, name: 'Mixed railroads', reports: [{ loco: 'UP7627' }, { loco: 'CSXT295' }] }
 ] } };
-const amtrak = { a: [{ trainNum: '48', lat: 43.1, lon: -75.23, stations: [{ code: 'UCA' }] }], b: [{ trainNum: '99', lat: 42, lon: -74, stations: [{ code: 'NYP' }] }] };
+const amtrak = { a: [{ trainNum: '48', routeName: 'Lake Shore Limited', lat: 43.1, lon: -75.23, stations: [{ code: 'SYR', name: 'Syracuse', status: 'Departed' }, { code: 'UCA', name: 'Utica', status: 'Enroute', tz: 'America/New_York', schArr: '2026-11-30T10:00:00-05:00', arr: '2026-11-30T10:15:00-05:00' }, { code: 'SDY', name: 'Schenectady', status: 'Enroute', schArr: '2026-11-30T11:00:00-05:00', arr: '2026-11-30T10:55:00-05:00' }, { code: 'X', name: 'Canceled stop', status: 'Canceled' }] }], b: [{ trainNum: '99', lat: 42, lon: -74, stations: [{ code: 'NYP' }] }] };
 const fetch = async url => ({ ok: true, json: async () => url.includes('heritage-corridors') ? corridor : url.includes('heritage_raw') ? heritage : url.includes('amtraker') ? amtrak : { type: 'FeatureCollection', features: [] } });
 const context = { L: leaflet, document: { getElementById: id => elements[id] }, fetch, console, setInterval() {}, Date, Math };
 vm.runInNewContext(source, context);
@@ -37,6 +37,14 @@ setTimeout(() => {
   assert.equal(layers[0].markers.length, 1, 'only trains serving Utica are shown');
   assert.match(layers[0].markers[0].options.icon.className, /railroad-amtrak/);
   assert.match(layers[0].markers[0].options.icon.html, />48</);
+  const livePopup = layers[0].markers[0].content;
+  assert.match(livePopup, /15 min late/);
+  assert.match(livePopup, /5 min early/);
+  assert.match(livePopup, /1 of 3 stops departed/);
+  assert.match(livePopup, /Upcoming stops/);
+  assert.doesNotMatch(livePopup, /Canceled stop/);
+  assert.match(layers[1].markers[0].content, /Heritage|sightings/);
+  assert.doesNotMatch(layers[1].markers[0].content, /Route progress|Upcoming stops/);
   assert.equal(layers[1].markers.length, 10, 'only nearby sightings are shown');
   assert.match(layers[1].markers[0].content, /CSXT1/);
   assert.match(layers[1].markers[0].content, /CSXT2/);
@@ -69,3 +77,10 @@ setTimeout(() => {
   assert.match(layers[0].markers[0].options.icon.html, /previousElementSibling\.style\.visibility='hidden'/, 'image hides its placeholder when loaded');
   console.log('Map data filtering and grouped sightings passed.');
 }, 50);
+
+const timingCode = source.slice(source.indexOf('  function timingStatus('), source.indexOf('  function amtrakPopup('));
+const timing = vm.runInNewContext(`${timingCode}\ntimingStatus`);
+assert.equal(timing({ schArr: '2026-11-30T10:00:00Z', arr: '2026-11-30T10:00:00Z' }).label, 'On time');
+assert.equal(timing({ schArr: '2026-11-30T10:00:00Z', arr: '2026-11-30T09:55:00Z' }).label, '5 min early');
+assert.equal(timing({ schArr: '2026-11-30T10:00:00Z', arr: '2026-11-30T10:15:00Z' }).label, '15 min late');
+assert.equal(timing({ schArr: '2026-11-30T10:00:00Z' }).label, 'Timing unavailable');
