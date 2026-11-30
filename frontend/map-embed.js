@@ -42,9 +42,11 @@
   };
   const markerIcon = (railroad, label, source, specialPhase = false) => {
     const colorClass = ({ AMTRAK: "amtrak", CSX: "csx", BNSF: "bnsf", NYSW: "nysw", NS: "ns", CN: "cn", CPKC: "cpkc", UP: "up", MIXED: "mixed" })[railroad] || "other";
-    const art = railroad === "AMTRAK"
-      ? `${locomotiveArt(railroad)}<img src="${specialPhase ? "images/amtrak-phase-ii-iii.png" : "images/amtrak-standard.png"}" alt="" onerror="this.hidden=true">`
-      : locomotiveArt(railroad);
+    const heritageImages = { CSX: "images/heritage-csx.png", BNSF: "images/heritage-bnsf.png", CN: "images/heritage-cn.png", UP: "images/heritage-up.png" };
+    const imagePath = railroad === "AMTRAK"
+      ? (specialPhase ? "images/amtrak-phase-ii-iii.png" : "images/amtrak-standard.png")
+      : source === "heritage" ? (heritageImages[railroad] || "images/heritage-default.png") : null;
+    const art = locomotiveArt(railroad) + (imagePath ? `<img src="${imagePath}" alt="" onerror="this.hidden=true">` : "");
     return L.divIcon({
       className: `train-icon railroad-${colorClass} source-${source}`,
       html: `<div class="rail-badge"><div class="rail-badge-round">${art}</div><span class="rail-badge-label">${escapeHtml(label || "REPORT")}</span></div>`,
@@ -134,7 +136,7 @@
       const railroad = railroads.length === 1 && !mixedSchemes ? railroads[0] : "MIXED";
       const label = reports.length === 1 ? (reports[0].train || String(reports[0].loco || "REPORT").split(" - ")[0]) : `${reports.length} REPORTS`;
       L.marker([location.lat, location.lon], { icon: markerIcon(railroad, label, "heritage", railroad === "AMTRAK" && phases.every(Boolean)), keyboard: true, title: `${reports.length} Heritage Units reports at ${location.name}` })
-        .bindPopup(`<div><strong>${escapeHtml(location.name)}</strong><p>Near ${escapeHtml(corridor)} · ${reports.length} report(s)</p>${cards.join("<hr>")}<p class="popup-note">Within approximately one mile of a selected rail segment. The actual track is not verified; these are sightings, not live positions.</p></div>`, { maxHeight: 300 })
+        .bindPopup(`<div><strong>${escapeHtml(location.name)}</strong><p>Near ${escapeHtml(corridor)} · ${reports.length} report(s)</p>${cards.join("<hr>")}<p class="popup-note">Marker images are representative; numbers shown on them may differ from the report. Within approximately one mile of a selected rail segment. The actual track is not verified; these are sightings, not live positions.</p></div>`, { maxHeight: 300 })
         .addTo(heritageLayer);
       count += reports.length;
     }
