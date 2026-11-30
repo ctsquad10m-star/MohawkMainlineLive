@@ -2,9 +2,15 @@
   "use strict";
 
   const REFRESH_MS = 60_000;
-  const map = L.map("map", { zoomControl: true, attributionControl: false }).setView([43.1, -76.1], 8);
-  const amtrakLayer = L.layerGroup().addTo(map);
-  const heritageLayer = L.layerGroup().addTo(map);
+  const map = L.map("map", { zoomControl: true, attributionControl: false, maxZoom: 19 }).setView([43.1, -76.1], 8);
+  const amtrakLayer = L.layerGroup();
+  const heritageLayer = L.layerGroup();
+  const markerGroups = (L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: 40, showCoverageOnHover: false, spiderfyOnMaxZoom: true, spiderfyDistanceMultiplier: 1.5, removeOutsideVisibleBounds: false }) : L.layerGroup()).addTo(map);
+  function updateMarkerGroups() {
+    markerGroups.clearLayers();
+    if (document.getElementById("toggleAmtrak").checked) amtrakLayer.eachLayer(marker => markerGroups.addLayer(marker));
+    if (document.getElementById("toggleHeritage").checked) heritageLayer.eachLayer(marker => markerGroups.addLayer(marker));
+  }
   let routeBounds;
   let networkBounds;
   let corridorSegments = [];
@@ -46,11 +52,11 @@
     const imagePath = railroad === "AMTRAK"
       ? (specialPhase ? "images/amtrak-phase-ii-iii.png" : "images/amtrak-standard.png")
       : source === "heritage" ? (heritageImages[railroad] || "images/heritage-default.png") : null;
-    const art = locomotiveArt(railroad) + (imagePath ? `<img src="${imagePath}" alt="" onerror="this.hidden=true">` : "");
+    const art = locomotiveArt(railroad) + (imagePath ? `<img src="${imagePath}" alt="" onload="this.previousElementSibling.style.visibility='hidden'" onerror="this.hidden=true">` : "");
     return L.divIcon({
       className: `train-icon railroad-${colorClass} source-${source}`,
       html: `<div class="rail-badge"><div class="rail-badge-round">${art}</div><span class="rail-badge-label">${escapeHtml(label || "REPORT")}</span></div>`,
-      iconSize: [66, 55], iconAnchor: [33, 23], popupAnchor: [0, -22]
+      iconSize: [58, 48], iconAnchor: [29, 19], popupAnchor: [0, -19]
     });
   };
   const popup = (title, values, note) => `<section><h2 class="popup-title">${escapeHtml(title)}</h2><dl class="popup-grid">${values.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join("")}</dl>${note ? `<p class="popup-note">${escapeHtml(note)}</p>` : ""}</section>`;
@@ -158,13 +164,14 @@
         heritageMessage = `${drawHeritage(heritage.value)} Heritage reports · snapshot ${heritage.value.updated || "time unavailable"}`;
       } catch (error) { console.error(error); }
     } else console.error(heritage.reason);
+    updateMarkerGroups();
     const refreshed = new Date();
     document.getElementById("updatedAt").textContent = formatTime(refreshed);
     status.textContent = `${amtrakMessage} • ${heritageMessage} • checked ${formatTime(refreshed)}`;
   }
 
-  document.getElementById("toggleAmtrak").addEventListener("change", event => event.target.checked ? amtrakLayer.addTo(map) : map.removeLayer(amtrakLayer));
-  document.getElementById("toggleHeritage").addEventListener("change", event => event.target.checked ? heritageLayer.addTo(map) : map.removeLayer(heritageLayer));
+  document.getElementById("toggleAmtrak").addEventListener("change", updateMarkerGroups);
+  document.getElementById("toggleHeritage").addEventListener("change", updateMarkerGroups);
   document.getElementById("fitRoute").addEventListener("click", () => routeBounds?.isValid() && map.fitBounds(routeBounds, { padding: [28, 28] }));
   document.getElementById("fitNetwork").addEventListener("click", () => networkBounds?.isValid() && map.fitBounds(networkBounds, { padding: [28, 28] }));
 

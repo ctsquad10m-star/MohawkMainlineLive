@@ -6,7 +6,9 @@
   <meta name="color-scheme" content="dark">
   <title>Mohawk Mainline Live Map</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="map-embed.css?v=20261130-heritage">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+  <link rel="stylesheet" href="map-embed.css?v=20261130-marker-spacing">
 </head>
 <body>
   <main class="rail-map" aria-label="Mohawk Mainline live train map">
@@ -18,6 +20,7 @@
     <div class="map-toolbar" aria-label="Map layers">
       <label><input id="toggleAmtrak" type="checkbox" checked> Amtrak live</label>
       <label><input id="toggleHeritage" type="checkbox" checked> Heritage Units reports</label>
+      <span>Numbered circles group nearby markers; click to expand.</span>
       <span class="divider" aria-hidden="true"></span>
       <span id="mapStatus" role="status">Loading live data…</span>
     </div>
@@ -39,6 +42,7 @@
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="map-embed.js?v=20261130-heritage"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="map-embed.js?v=20261130-marker-spacing"></script>
 </body>
 </html>

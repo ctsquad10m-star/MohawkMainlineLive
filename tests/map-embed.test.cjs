@@ -4,12 +4,12 @@ const vm = require('node:vm');
 
 const html = fs.readFileSync('frontend/map-embed.html', 'utf8');
 const source = fs.readFileSync('frontend/map-embed.js', 'utf8');
-const elements = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(match => [match[1], { textContent: '', addEventListener() {} }]));
+const elements = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(match => [match[1], { textContent: '', checked: true, addEventListener(type, callback) { this[type] = callback; } }]));
 const layers = [];
 const map = { fitBounds() {}, removeLayer() {} };
 const leaflet = {
   map: () => ({ ...map, setView() { return this; } }),
-  layerGroup: () => { const layer = { markers: [], addTo() { return this; }, clearLayers() { this.markers = []; } }; layers.push(layer); return layer; },
+  layerGroup: () => { const layer = { markers: [], addTo() { return this; }, clearLayers() { this.markers = []; }, eachLayer(callback) { this.markers.forEach(callback); }, addLayer(marker) { this.markers.push(marker); } }; layers.push(layer); return layer; },
   tileLayer: () => ({ addTo() {} }),
   geoJSON: () => ({ addTo() { return this; }, getBounds: () => ({ isValid: () => true }) }),
   divIcon: options => options,
@@ -57,5 +57,13 @@ setTimeout(() => {
     assert.ok(fs.existsSync(`frontend/images/heritage-${name}.png`), `${name} image is present`);
   }
   assert.equal(elements.heritageCount.textContent, 13);
+  assert.equal(layers[2].markers.length, 11, 'both sources contribute to the visible marker group');
+  elements.toggleHeritage.checked = false;
+  elements.toggleHeritage.change();
+  assert.equal(layers[2].markers.length, 1, 'disabling Heritage removes its markers');
+  elements.toggleHeritage.checked = true;
+  elements.toggleHeritage.change();
+  assert.equal(layers[2].markers.length, 11, 're-enabling Heritage restores its markers');
+  assert.match(layers[0].markers[0].options.icon.html, /previousElementSibling\.style\.visibility='hidden'/, 'image hides its placeholder when loaded');
   console.log('Map data filtering and grouped sightings passed.');
 }, 50);
