@@ -16,16 +16,41 @@
   }).addTo(map);
 
   const escapeHtml = value => String(value ?? "—").replace(/[&<>'"]/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "'":"&#39;", '"':"&quot;" }[char]));
-  const directionAngle = direction => ({ E: 90, W: 270, N: 0, S: 180, NE: 45, NW: 315, SE: 135, SW: 225 }[String(direction || "").toUpperCase()] ?? 45);
   const formatTime = value => {
     const date = value ? new Date(value) : null;
     return date && !Number.isNaN(date.valueOf()) ? date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Unavailable";
   };
-  const markerIcon = (kind, direction) => L.divIcon({
-    className: `train-icon ${kind}`,
-    html: `<div class="marker" style="--heading:${directionAngle(direction)}deg"><span>➤</span></div>`,
-    iconSize: [30, 30], iconAnchor: [15, 15]
-  });
+  const railroadFor = report => {
+    const id = String(report.loco || "").trim().toUpperCase();
+    const match = id.match(/^(CSXT|CSX|BNSF|NYSW|NYS&W|AMTK|AMTRAK|NS|CN|CPKC|CP|UP)(?=\s|\d|$)/);
+    if (!match) return "OTHER";
+    return ({ CSXT: "CSX", "NYS&W": "NYSW", AMTK: "AMTRAK", CP: "CPKC" })[match[1]] || match[1];
+  };
+  const amtrakPhaseScheme = report => railroadFor(report) === "AMTRAK" && /\bphase[\s-]*(?:iii|ii|3|2)(?![a-z0-9])/i.test(String(report.loco || ""));
+  // Original miniature illustrations inspired by common paint schemes; no railroad logos.
+  const locomotiveArt = railroad => {
+    if (railroad === "AMTRAK") return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 90 22 39Q24 16 37 10Q50 5 63 10Q76 16 78 39L82 90 69 96H31Z" fill="#c6ced7" stroke="#fff" stroke-width="2.2"/><path d="M24 38Q26 17 38 13Q50 9 62 13Q74 17 76 38L73 46Q50 51 27 46Z" fill="#183e69"/><path d="M29 31Q30 22 37 20L47 20V34L29 35ZM53 20h10q7 2 8 11v4l-18-1Z" fill="#bbd8e2" stroke="#f4f9fa" stroke-width="1.5"/><path d="M22 46Q50 56 78 46L79 56Q50 66 21 56Z" fill="#173c67"/><path d="M21 58Q50 68 79 58L80 63Q50 73 20 63Z" fill="#c74e47"/><path d="M22 66Q50 75 78 66L79 80Q50 87 21 80Z" fill="#bdc7cf"/><circle cx="46" cy="42" r="3" fill="#fff5c1"/><circle cx="54" cy="42" r="3" fill="#fff5c1"/><circle cx="30" cy="70" r="3" fill="#fff5c1"/><circle cx="70" cy="70" r="3" fill="#fff5c1"/><path d="M20 81 31 91H69L80 81M38 90h24v6H38Z" fill="#283542" stroke="#fff" stroke-width="1.8"/></svg>`;
+    const schemes = {
+      CSX: ["#173b70", "#f4c42e", "#173b70"], BNSF: ["#d7631f", "#d7631f", "#173b2d"],
+      NYSW: ["#e4c126", "#e4c126", "#24292e"], NS: ["#252a2e", "#252a2e", "#f0f1ed"],
+      CN: ["#242b30", "#bd3736", "#f4f2e8"], CPKC: ["#a83235", "#a83235", "#e9e9df"],
+      UP: ["#e4bb34", "#e4bb34", "#b43b3c"], MIXED: ["#5d6470", "#76808b", "#dedbd3"], OTHER: ["#596a78", "#778995", "#d7e0e6"]
+    };
+    const [cab, nose, stripe] = schemes[railroad] || schemes.OTHER;
+    const schemeMarks = railroad === "NS" ? `<path d="M31 54h38v5H31zm0 9h38v5H31zm0 9h38v5H31z" fill="#f4f4ef"/>` : railroad === "BNSF" ? `<path d="M30 64 70 57v6L30 70z" fill="#f1ce55"/><path d="M30 72 70 65v4L30 76z" fill="#20342c"/>` : railroad === "NYSW" ? `<path d="M31 57h38v6H31zm0 13h38v5H31z" fill="#24292e"/>` : `<path d="M31 65h38v5H31z" fill="${stripe}"/>`;
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 88V39L20 23 28 14H72L80 23 86 39V88L76 96H24Z" fill="${cab}" stroke="#f4f7f8" stroke-width="2.5"/><path d="M25 28 31 21H46V38H24ZM54 21H69L75 28 76 38H54Z" fill="#b9d7df" stroke="#e7f0f2" stroke-width="1.7"/><path d="M19 39H81L78 47H22Z" fill="#18212a"/><rect x="24" y="40" width="16" height="5" rx="1" fill="#f3f1d8"/><rect x="60" y="40" width="16" height="5" rx="1" fill="#f3f1d8"/><rect x="46" y="41" width="8" height="6" rx="2" fill="#fff2b4"/><path d="M31 49H69V79H31Z" fill="${nose}" stroke="#e4e9e9" stroke-width="1.4"/>${schemeMarks}<path d="M16 46v34m68-34v34M16 50h11v31M84 50H73v31M16 69h11m46 0h11" fill="none" stroke="#f7f7ed" stroke-width="2"/><circle cx="36" cy="80" r="3.8" fill="#fff3b6" stroke="#efeff0"/><circle cx="64" cy="80" r="3.8" fill="#fff3b6" stroke="#efeff0"/><path d="M16 84H84L75 94H25Z" fill="#252f39" stroke="#f1f4f4" stroke-width="2"/><path d="M41 83h18l-1.5 10h-15Z" fill="#161c21" stroke="#e8eeee" stroke-width="1.8"/><path d="M30 16l2-4h5m33 4-2-4h-5" fill="none" stroke="#e9eeee" stroke-width="2"/></svg>`;
+  };
+  const markerIcon = (railroad, label, source, specialPhase = false) => {
+    const colorClass = ({ AMTRAK: "amtrak", CSX: "csx", BNSF: "bnsf", NYSW: "nysw", NS: "ns", CN: "cn", CPKC: "cpkc", UP: "up", MIXED: "mixed" })[railroad] || "other";
+    const art = railroad === "AMTRAK"
+      ? `${locomotiveArt(railroad)}<img src="${specialPhase ? "images/amtrak-phase-ii-iii.png" : "images/amtrak-standard.png"}" alt="" onerror="this.hidden=true">`
+      : locomotiveArt(railroad);
+    return L.divIcon({
+      className: `train-icon railroad-${colorClass} source-${source}`,
+      html: `<div class="rail-badge"><div class="rail-badge-round">${art}</div><span class="rail-badge-label">${escapeHtml(label || "REPORT")}</span></div>`,
+      iconSize: [66, 55], iconAnchor: [33, 23], popupAnchor: [0, -22]
+    });
+  };
   const popup = (title, values, note) => `<section><h2 class="popup-title">${escapeHtml(title)}</h2><dl class="popup-grid">${values.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join("")}</dl>${note ? `<p class="popup-note">${escapeHtml(note)}</p>` : ""}</section>`;
 
   async function fetchJson(path) {
@@ -78,7 +103,7 @@
     for (const train of trains) {
       const next = train.stations.find(station => !["departed", "cancelled", "canceled"].includes(String(station.status || "").toLowerCase()));
       const utica = train.stations.find(station => station.code === "UCA");
-      L.marker([train.lat, train.lon], { icon: markerIcon("amtrak", train.heading), keyboard: true, title: `Amtrak ${train.trainNum}` })
+      L.marker([train.lat, train.lon], { icon: markerIcon("AMTRAK", train.trainNum, "passenger"), keyboard: true, title: `Amtrak ${train.trainNum}` })
         .bindPopup(popup(`Amtrak ${train.trainNum}`, [["Route", train.routeName], ["Next stop", next?.name || "Unavailable"], ["Utica status", utica.status || "Unavailable"], ["Position updated", train.lastValTS ? new Date(train.lastValTS).toLocaleString() : "Unavailable"]], "Passenger train with Utica in its stop list • Amtraker / Amtrak"))
         .addTo(amtrakLayer);
     }
@@ -103,7 +128,12 @@
         const time = report.spottedOn ? new Date(Number(report.spottedOn) * 1000) : null;
         return popup(loco, [["Train", report.train || "Not reported"], ["Direction", direction], ["Reported", time && !Number.isNaN(time.valueOf()) ? time.toLocaleString() : "Not reported"]], "");
       });
-      L.marker([location.lat, location.lon], { icon: markerIcon("heritage"), keyboard: true, title: `${reports.length} Heritage Units reports at ${location.name}` })
+      const railroads = [...new Set(reports.map(railroadFor))];
+      const phases = reports.map(amtrakPhaseScheme);
+      const mixedSchemes = railroads.length === 1 && railroads[0] === "AMTRAK" && phases.some(Boolean) && !phases.every(Boolean);
+      const railroad = railroads.length === 1 && !mixedSchemes ? railroads[0] : "MIXED";
+      const label = reports.length === 1 ? (reports[0].train || String(reports[0].loco || "REPORT").split(" - ")[0]) : `${reports.length} REPORTS`;
+      L.marker([location.lat, location.lon], { icon: markerIcon(railroad, label, "heritage", railroad === "AMTRAK" && phases.every(Boolean)), keyboard: true, title: `${reports.length} Heritage Units reports at ${location.name}` })
         .bindPopup(`<div><strong>${escapeHtml(location.name)}</strong><p>Near ${escapeHtml(corridor)} · ${reports.length} report(s)</p>${cards.join("<hr>")}<p class="popup-note">Within approximately one mile of a selected rail segment. The actual track is not verified; these are sightings, not live positions.</p></div>`, { maxHeight: 300 })
         .addTo(heritageLayer);
       count += reports.length;
