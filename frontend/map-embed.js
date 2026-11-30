@@ -33,6 +33,7 @@
     return ({ CSXT: "CSX", "NYS&W": "NYSW", AMTK: "AMTRAK", CP: "CPKC" })[match[1]] || match[1];
   };
   const amtrakPhaseScheme = report => railroadFor(report) === "AMTRAK" && /\bphase[\s-]*(?:iii|ii|3|2)(?![a-z0-9])/i.test(String(report.loco || ""));
+  const amtrakImage = specialPhase => specialPhase ? "images/amtrak-phase-front-145.png" : "images/amtrak-standard-front-102.png";
   // Original miniature illustrations inspired by common paint schemes; no railroad logos.
   const locomotiveArt = railroad => {
     if (railroad === "AMTRAK") return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 90 22 39Q24 16 37 10Q50 5 63 10Q76 16 78 39L82 90 69 96H31Z" fill="#c6ced7" stroke="#fff" stroke-width="2.2"/><path d="M24 38Q26 17 38 13Q50 9 62 13Q74 17 76 38L73 46Q50 51 27 46Z" fill="#183e69"/><path d="M29 31Q30 22 37 20L47 20V34L29 35ZM53 20h10q7 2 8 11v4l-18-1Z" fill="#bbd8e2" stroke="#f4f9fa" stroke-width="1.5"/><path d="M22 46Q50 56 78 46L79 56Q50 66 21 56Z" fill="#173c67"/><path d="M21 58Q50 68 79 58L80 63Q50 73 20 63Z" fill="#c74e47"/><path d="M22 66Q50 75 78 66L79 80Q50 87 21 80Z" fill="#bdc7cf"/><circle cx="46" cy="42" r="3" fill="#fff5c1"/><circle cx="54" cy="42" r="3" fill="#fff5c1"/><circle cx="30" cy="70" r="3" fill="#fff5c1"/><circle cx="70" cy="70" r="3" fill="#fff5c1"/><path d="M20 81 31 91H69L80 81M38 90h24v6H38Z" fill="#283542" stroke="#fff" stroke-width="1.8"/></svg>`;
@@ -50,7 +51,7 @@
     const colorClass = ({ AMTRAK: "amtrak", CSX: "csx", BNSF: "bnsf", NYSW: "nysw", NS: "ns", CN: "cn", CPKC: "cpkc", UP: "up", MIXED: "mixed" })[railroad] || "other";
     const heritageImages = { CSX: "images/heritage-csx.png", BNSF: "images/heritage-bnsf.png", CN: "images/heritage-cn.png", UP: "images/heritage-up.png" };
     const imagePath = railroad === "AMTRAK"
-      ? (specialPhase ? "images/amtrak-phase-ii-iii.png" : "images/amtrak-standard.png")
+      ? amtrakImage(specialPhase)
       : source === "heritage" ? (heritageImages[railroad] || "images/heritage-default.png") : null;
     const art = locomotiveArt(railroad) + (imagePath ? `<img src="${imagePath}" alt="" onload="this.previousElementSibling.style.visibility='hidden'" onerror="this.hidden=true">` : "");
     return L.divIcon({
@@ -134,7 +135,8 @@
         const loco = report.loco || "Locomotive not reported";
         const direction = String(report.direction || "Unknown");
         const time = report.spottedOn ? new Date(Number(report.spottedOn) * 1000) : null;
-        return popup(loco, [["Train", report.train || "Not reported"], ["Direction", direction], ["Reported", time && !Number.isNaN(time.valueOf()) ? time.toLocaleString() : "Not reported"]], "");
+        const image = railroadFor(report) === "AMTRAK" ? `<img class="report-locomotive-image" src="${amtrakImage(amtrakPhaseScheme(report))}" alt="" loading="lazy">` : "";
+        return image + popup(loco, [["Train", report.train || "Not reported"], ["Direction", direction], ["Reported", time && !Number.isNaN(time.valueOf()) ? time.toLocaleString() : "Not reported"]], "");
       });
       const railroads = [...new Set(reports.map(railroadFor))];
       const phases = reports.map(amtrakPhaseScheme);

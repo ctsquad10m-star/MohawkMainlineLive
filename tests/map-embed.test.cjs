@@ -44,10 +44,12 @@ setTimeout(() => {
   assert.match(layers[1].markers[0].options.icon.className, /railroad-csx/);
   assert.match(layers[1].markers[0].options.icon.html, /heritage-csx\.png/);
   assert.match(layers[1].markers[0].options.icon.html, /2 REPORTS/);
-  assert.match(layers[0].markers[0].options.icon.html, /amtrak-standard\.png/);
-  assert.match(layers[1].markers[1].options.icon.html, /amtrak-phase-ii-iii\.png/);
-  assert.match(layers[1].markers[2].options.icon.html, /amtrak-phase-ii-iii\.png/);
-  assert.match(layers[1].markers[3].options.icon.html, /amtrak-standard\.png/);
+  assert.match(layers[0].markers[0].options.icon.html, /amtrak-standard-front-102\.png/);
+  assert.match(layers[1].markers[1].options.icon.html, /amtrak-phase-front-145\.png/);
+  assert.match(layers[1].markers[2].options.icon.html, /amtrak-phase-front-145\.png/);
+  assert.match(layers[1].markers[3].options.icon.html, /amtrak-standard-front-102\.png/);
+  assert.match(layers[1].markers[4].content, /amtrak-phase-front-145\.png/);
+  assert.match(layers[1].markers[4].content, /amtrak-standard-front-102\.png/);
   assert.match(layers[1].markers[4].options.icon.className, /railroad-mixed/);
   assert.match(layers[1].markers[4].options.icon.html, /heritage-default\.png/);
   for (const [index, name] of [[5, 'up'], [6, 'cn'], [7, 'bnsf'], [8, 'default'], [9, 'default']]) {

@@ -35,4 +35,5 @@ a { color: #83d4ff; }
 .popup-grid { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; color: #39536a; }
 .popup-grid dt { font-weight: 700; }.popup-grid dd { margin: 0; }
 .popup-note { margin: 8px 0 0; color: #5c7080; font-size: 11px; }
+.report-locomotive-image { display: block; width: 55px; height: 70px; object-fit: contain; float: right; margin: 0 0 6px 10px; }
 @media (max-width: 500px) { .map-header { align-items: flex-start; flex-direction: column; }.map-summary div { padding: 10px; }.map-summary strong { font-size: 15px; } }
