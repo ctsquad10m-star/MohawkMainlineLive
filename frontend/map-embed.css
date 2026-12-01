@@ -138,3 +138,22 @@ html, body { height: 100%; }
   .floating-map-controls .map-toolbar { justify-content: center; gap: 2px 9px; padding: 4px 0 0; }
   .floating-map-controls .map-toolbar label { min-height: 28px; font-size: 10px; }
 }
+
+/* Collapsed right-side control menu and full-height map. */
+.rail-map, .rail-map:has(.map-frame) { grid-template-rows: minmax(180px, 1fr); }
+.floating-map-controls { top: 10px; right: 10px; width: auto; padding: 0; border: 0; border-radius: 14px; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.floating-map-controls > summary { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 12px; list-style: none; cursor: pointer; border: 1px solid #c7eaff75; border-radius: 12px; color: #edf9ff; font-size: 11px; font-weight: 800; background: linear-gradient(145deg, #a6ddff45, #2476b5c9 45%, #194c87e8); box-shadow: inset 0 1px #ffffff40, 0 5px 16px #0008; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.floating-map-controls > summary::-webkit-details-marker { display: none; }
+.floating-map-controls > summary::after { content: "☰"; font-size: 15px; line-height: 1; }
+.floating-map-controls[open] > summary::after { content: "×"; font-size: 18px; }
+.floating-map-controls > summary:focus-visible { outline: 2px solid #b3e8ff; outline-offset: 2px; }
+.map-controls-panel { position: absolute; top: calc(100% + 7px); right: 0; width: min(270px, calc(100vw - 20px)); padding: 10px; border: 1px solid #c7eaff65; border-radius: 15px; background: linear-gradient(135deg, #d5efff28, #91c6ef0d), #0e263fe8; box-shadow: inset 0 1px #ffffff35, 0 7px 24px #0008; backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%); }
+.floating-map-controls .map-header { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.floating-map-controls .map-toolbar { justify-content: flex-start; gap: 4px 12px; padding: 8px 1px 0; }
+.floating-map-controls .map-toolbar label { min-height: 28px; }
+.cluster-hint { display: none; }
+.map-status-alert { position: absolute; z-index: 2; right: 10px; top: 57px; max-width: 230px; padding: 6px 9px; border-radius: 8px; background: #492c1df0; color: #ffe1be; font-size: 11px; }
+.map-status-alert:empty { display: none; }
+.map-legend { bottom: 84px; }
+.maplibregl-ctrl-bottom-right { bottom: 82px; }
+@media (max-width: 600px) { .rail-map { grid-template-rows: minmax(180px, 1fr); } .floating-map-controls { top: 7px; right: 7px; width: auto; padding: 0; } .floating-map-controls .map-header { gap: 6px; } .floating-map-controls .fit-route { min-height: 38px; font-size: 10px; } .floating-map-controls .map-toolbar { justify-content: flex-start; padding: 8px 1px 0; } .map-legend { bottom: 80px; } .maplibregl-ctrl-bottom-right { bottom: 78px; } }

@@ -163,7 +163,6 @@
         .bindPopup(amtrakPopup(train), { maxWidth: 340, minWidth: 265, maxHeight: 260 })
         .addTo(amtrakLayer);
     }
-    document.getElementById("amtrakCount").textContent = trains.length;
     return trains.length;
   }
 
@@ -195,7 +194,6 @@
         .addTo(heritageLayer);
       count += reports.length;
     }
-    document.getElementById("heritageCount").textContent = count;
     return count;
   }
 
@@ -214,8 +212,6 @@
       } catch (error) { console.error(error); }
     } else console.error(heritage.reason);
     updateMarkerGroups();
-    const refreshed = new Date();
-    document.getElementById("updatedAt").textContent = formatTime(refreshed);
     status.textContent = [amtrakMessage, heritageMessage].filter(Boolean).join(" • ");
   }
 

@@ -75,7 +75,6 @@
       const map = new maplibregl.Map({ container: id, style: { version: 8, sources: { base: { type: 'raster', tiles: ['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png?key=cb1_28s6_2_927343ab0c211e0b246e6fbf'], tileSize: 256, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] }, center: [-76.1, 43.1], zoom: 8, pitch: 45, maxZoom: options.maxZoom, attributionControl: false });
       map.bridgeReady = false;
       map.once('load', () => { map.bridgeReady = true; });
-      map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
       map.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-right');
       const nativeFit = map.fitBounds.bind(map);
       map.fitBounds = (bounds, opts) => nativeFit(bounds.native || bounds, { padding: 28, pitch: map.getPitch(), duration: 0, ...opts, ...(Array.isArray(opts?.padding) ? {padding: opts.padding[0]} : {}) });

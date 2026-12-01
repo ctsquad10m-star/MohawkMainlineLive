@@ -68,7 +68,6 @@ setTimeout(() => {
   for (const name of ['up', 'cn', 'bnsf', 'csx', 'default']) {
     assert.ok(fs.existsSync(`frontend/images/heritage-${name}.png`), `${name} image is present`);
   }
-  assert.equal(elements.heritageCount.textContent, 13);
   assert.equal(layers[2].markers.length, 11, 'both sources contribute to the visible marker group');
   elements.toggleHeritage.checked = false;
   elements.toggleHeritage.change();

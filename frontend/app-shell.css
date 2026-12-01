@@ -52,3 +52,7 @@ html,body { margin:0; width:100%; height:100%; }
 @keyframes glass-drift { from { transform: translate3d(0,0,0); } to { transform: translate3d(12px,-18px,0); } }
 @keyframes glass-ambient { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(-1%,1%,0) scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .app-shell::before, .app-shell::after { animation: none; } .scanner-card, .bottom-nav a { transition: none; } .bottom-nav a:hover { transform: none; } }
+
+/* Keep the navigation on top of the map without changing its glass styling. */
+.bottom-nav { position: absolute; z-index: 5; left: 50%; bottom: max(6px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; }
+.scanner-panel, .empty-panel { padding-bottom: 100px; }

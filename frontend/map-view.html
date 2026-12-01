@@ -6,13 +6,15 @@
   <meta name="color-scheme" content="dark">
   <title>Mohawk Mainline Live Map</title>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="map-embed.css?v=20261201-floating">
+  <link rel="stylesheet" href="map-embed.css?v=20261201-map-menu">
 </head>
 <body>
   <main class="rail-map" aria-label="Mohawk Mainline live train map">
     <div class="map-frame">
-      <div id="map" aria-label="Interactive map. Use plus and minus controls to zoom."></div>
-      <div class="floating-map-controls" aria-label="Map controls">
+      <div id="map" aria-label="Interactive map. Pinch or scroll to zoom and drag to move."></div>
+      <details class="floating-map-controls">
+        <summary>Map controls</summary>
+        <div class="map-controls-panel" aria-label="Map controls">
     <header class="map-header">
       <button class="fit-route" id="fitRoute" type="button">Fit Mohawk route</button>
       <button class="fit-route" id="resetView" type="button">2D view</button>
@@ -26,8 +28,9 @@
       <span class="cluster-hint">Numbered circles group nearby markers; click to expand.</span>
     </div>
 
-        <span id="mapStatus" role="status"></span>
-      </div>
+        </div>
+      </details>
+      <span id="mapStatus" class="map-status-alert" role="status"></span>
       <details class="map-legend">
         <summary>Map key</summary>
         <div class="legend-content">
@@ -40,16 +43,10 @@
         </div>
       </details>
     </div>
-
-    <section class="map-summary" aria-label="Current map summary">
-      <div><strong id="amtrakCount">—</strong><span>Amtrak active</span></div>
-      <div><strong id="heritageCount">—</strong><span>Heritage Units reports</span></div>
-      <div><strong id="updatedAt">—</strong><span>Last refreshed</span></div>
-    </section>
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
-  <script src="maplibre-bridge.js?v=20261201-nav-map"></script>
-  <script src="map-embed.js?v=20261201-floating"></script>
+  <script src="maplibre-bridge.js?v=20261201-map-menu"></script>
+  <script src="map-embed.js?v=20261201-map-menu"></script>
 </body>
 </html>
