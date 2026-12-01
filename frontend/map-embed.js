@@ -205,6 +205,8 @@
     status.textContent = `${amtrakMessage} • ${heritageMessage} • checked ${formatTime(refreshed)}`;
   }
 
+  document.getElementById("resetView").addEventListener("click", () => window.resetMapView());
+  document.getElementById("tiltView").addEventListener("click", () => window.tiltMapView());
   document.getElementById("toggleAmtrak").addEventListener("change", updateMarkerGroups);
   document.getElementById("toggleHeritage").addEventListener("change", updateMarkerGroups);
   document.getElementById("fitRoute").addEventListener("click", () => routeBounds?.isValid() && map.fitBounds(routeBounds, { padding: [28, 28] }));

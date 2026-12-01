@@ -1,0 +1,106 @@
+/* Compatibility bridge for the existing train and corridor rendering. */
+(() => {
+  'use strict';
+  let currentMap;
+  const whenReady = (map, fn) => map.bridgeReady ? fn() : map.once('load', fn);
+  const boundsFor = geojson => {
+    const bounds = new maplibregl.LngLatBounds();
+    const visit = value => {
+      if (!Array.isArray(value)) return;
+      if (typeof value[0] === 'number' && typeof value[1] === 'number') bounds.extend(value);
+      else value.forEach(visit);
+    };
+    (geojson.features || []).forEach(feature => visit(feature.geometry?.coordinates));
+    return { isValid: () => !bounds.isEmpty(), native: bounds };
+  };
+  let layerId = 0;
+  class LayerGroup {
+    constructor() { this.markers = []; }
+    clearLayers() { this.markers = []; }
+    eachLayer(fn) { this.markers.forEach(fn); }
+    addLayer(marker) { this.markers.push(marker); }
+  }
+  class MarkerGroup extends LayerGroup {
+    constructor() { super(); this.displayed = []; this.openGroup = null; }
+    addTo(map) {
+      this.map = map;
+      map.on('moveend', () => { this.openGroup = null; this.render(); });
+      map.on('resize', () => this.render());
+      whenReady(map, () => this.render());
+      return this;
+    }
+    clearLayers() { super.clearLayers(); this.openGroup = null; this.render(); }
+    addLayer(marker) { super.addLayer(marker); this.render(); }
+    render() {
+      if (!this.map || !this.map.bridgeReady) return;
+      this.displayed.forEach(marker => marker.remove());
+      this.displayed = [];
+      const groups = [];
+      for (const marker of this.markers) {
+        const point = this.map.project(marker.lngLat);
+        const group = groups.find(item => Math.hypot(item.x - point.x, item.y - point.y) < 40);
+        if (group) group.items.push(marker);
+        else groups.push({ x: point.x, y: point.y, items: [marker] });
+      }
+      for (const group of groups) {
+        if (group.items.length === 1) this.showMarker(group.items[0]);
+        else if (this.openGroup && group.items.includes(this.openGroup)) {
+          group.items.forEach((marker, index) => {
+            const angle = 2 * Math.PI * index / group.items.length;
+            const radius = Math.max(48, group.items.length * 9);
+            this.showMarker(marker, [Math.cos(angle) * radius, Math.sin(angle) * radius]);
+          });
+        } else {
+          const button = document.createElement('button');
+          button.type = 'button'; button.className = 'train-cluster';
+          button.textContent = group.items.length;
+          button.setAttribute('aria-label', `${group.items.length} nearby trains and reports; click to expand`);
+          button.addEventListener('click', () => { this.openGroup = group.items[0]; this.render(); });
+          this.displayed.push(new maplibregl.Marker({ element: button }).setLngLat(group.items[0].lngLat).addTo(this.map));
+        }
+      }
+    }
+    showMarker(item, offset = [0, 0]) {
+      const element = document.createElement('button');
+      element.type = 'button'; element.className = item.icon.className;
+      element.setAttribute('aria-label', item.title); element.title = item.title;
+      element.innerHTML = item.icon.html;
+      const popup = new maplibregl.Popup({ offset: 22, maxWidth: '340px', closeButton: true }).setHTML(item.content);
+      const marker = new maplibregl.Marker({ element, offset, anchor: 'center' }).setLngLat(item.lngLat).setPopup(popup).addTo(this.map);
+      this.displayed.push(marker);
+    }
+  }
+  window.L = {
+    map(id, options) {
+      const map = new maplibregl.Map({ container: id, style: { version: 8, sources: { base: { type: 'raster', tiles: ['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png?key=cb1_28s6_2_927343ab0c211e0b246e6fbf'], tileSize: 256, attribution: '© OpenStreetMap contributors © CARTO' } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] }, center: [-76.1, 43.1], zoom: 8, pitch: 45, maxZoom: options.maxZoom, attributionControl: false });
+      map.bridgeReady = false;
+      map.once('load', () => { map.bridgeReady = true; });
+      map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
+      const nativeFit = map.fitBounds.bind(map);
+      map.fitBounds = (bounds, opts) => nativeFit(bounds.native || bounds, { padding: 28, pitch: map.getPitch(), duration: 0, ...opts, ...(Array.isArray(opts?.padding) ? {padding: opts.padding[0]} : {}) });
+      map.setView = (latlng, zoom) => { map.jumpTo({ center: [latlng[1], latlng[0]], zoom }); return map; };
+      currentMap = map;
+      return map;
+    },
+    layerGroup: () => new LayerGroup(),
+    markerClusterGroup: () => new MarkerGroup(),
+    tileLayer: () => ({ addTo() {} }),
+    divIcon: options => options,
+    marker(position, options) {
+      return { lngLat: [position[1], position[0]], icon: options.icon, title: options.title, bindPopup(content) { this.content = content; return this; }, addTo(layer) { layer.addLayer(this); return this; } };
+    },
+    geoJSON(data, options) {
+      const bounds = boundsFor(data), id = `rail-line-${++layerId}`;
+      return { getBounds: () => bounds, addTo(map) {
+        whenReady(map, () => {
+          if (map.getSource(id)) return;
+          map.addSource(id, { type: 'geojson', data });
+          map.addLayer({ id, type: 'line', source: id, paint: { 'line-color': options.style.color, 'line-width': options.style.weight, 'line-opacity': options.style.opacity }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+        });
+        return this;
+      } };
+    }
+  };
+  window.resetMapView = () => currentMap?.easeTo({ pitch: 0, bearing: 0 });
+  window.tiltMapView = () => currentMap?.easeTo({ pitch: 45, bearing: 0 });
+})();
