@@ -102,3 +102,15 @@ html, body { height: 100%; }
 .rail-map { height: 100vh; height: 100dvh; min-height: 0; grid-template-rows: auto auto minmax(180px, 1fr) auto; }
 .map-frame, #map { min-height: 180px; }
 @media (max-width: 600px) { .rail-map { min-height: 0; grid-template-rows: auto auto minmax(180px, 1fr) auto; } .map-frame, #map { min-height: 180px; } }
+
+/* Map controls match the surrounding dark glass navigation. */
+.rail-map { background: #0a1b2e; border-color: #3d68894d; }
+.map-header, .map-toolbar, .map-summary { background: rgba(17, 38, 62, .96); border-color: #5b85a33d; }
+.fit-route { background: linear-gradient(135deg, #155d8c, #2052a0); border-color: #70b9e465; border-radius: 7px; box-shadow: inset 0 1px #ffffff1c; transition: transform .18s ease, filter .18s ease, box-shadow .18s ease; }
+.fit-route:hover, .fit-route:focus-visible { background: linear-gradient(135deg, #155d8c, #2052a0); filter: brightness(1.15); }
+.fit-route:hover { transform: translateY(-1px); box-shadow: 0 4px 12px #1682c745; }
+.map-summary div { border-color: #5b85a33d; }
+.map-legend summary { background: linear-gradient(135deg, #175777e8, #143a69eb); border-color: #81c2e46b; border-radius: 8px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: filter .18s ease; }
+.map-legend summary:hover { filter: brightness(1.15); }
+.legend-content { background: rgba(22, 43, 68, .91); border-color: #86b5d064; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+@media (prefers-reduced-motion: reduce) { .fit-route, .map-legend summary { transition: none; } .fit-route:hover { transform: none; } }

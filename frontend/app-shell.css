@@ -11,3 +11,26 @@ html,body { margin:0; width:100%; height:100%; }
 .bottom-nav { flex:none; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:3px; width:min(560px,calc(100% - 20px)); margin:6px auto max(6px,env(safe-area-inset-bottom)); padding:5px; border:1px solid #29495d; border-radius:14px; background:#0e2332; box-shadow:0 4px 18px #0005; }.bottom-nav a { min-height:52px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:3px; border-radius:9px; color:#a8bdcb; text-decoration:none; font-size:10px; font-weight:700; transition:background .15s,color .15s; }.bottom-nav svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }.bottom-nav a[aria-current="page"] { background:#173e58; color:#a4ddff; }.bottom-nav a:focus-visible,.social-links a:focus-visible,.listen-button:focus-visible { outline:2px solid #9adaff; outline-offset:2px; }
 @media(max-width:420px) { .app-header { padding:7px 9px; }.brand { gap:6px; }.brand strong { font-size:11px; }.brand div span { font-size:9px; }.brand-mark { width:27px; height:27px; }.social-links { gap:4px; }.social-links a { font-size:10px; padding:7px 6px; }.scanner-panel,.empty-panel { padding:20px 16px; }.scanner-card { padding:16px; }.bottom-nav { width:calc(100% - 12px); margin-top:4px; margin-bottom:max(4px,env(safe-area-inset-bottom)); } }
 @media(prefers-reduced-motion:reduce) { .bottom-nav a { transition:none; } }
+
+/* Dark navy glass surfaces and restrained blue highlights. */
+.app-shell { background: radial-gradient(ellipse at 5% 0%, #183b64 0%, #0b2038 46%, #071321 100%); }
+.app-header { background: rgba(17, 37, 62, .88); border-bottom: 1px solid rgba(135, 194, 235, .18); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.brand-mark { background: linear-gradient(145deg, #17689d, #15365f); border: 1px solid #519cd0; box-shadow: inset 0 1px #ffffff24; }
+.brand strong { color: #dff5ff; }
+.social-links a { transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; border-radius: 8px; }
+.social-links .social-youtube { color: #fff; background: #ff1733; border-color: #ff5264; }
+.social-links .social-tiktok { color: #fff; background: #11151e; border-color: #40515d; box-shadow: inset 2px 0 #25f4ee, inset -2px 0 #fe2c55; }
+.social-links .social-youtube:hover, .social-links .social-youtube:focus-visible { background: #ff1733; }
+.social-links .social-tiktok:hover, .social-links .social-tiktok:focus-visible { background: #11151e; }
+.social-links a:hover { transform: translateY(-1px); filter: brightness(1.12); box-shadow: 0 5px 14px #0004; }
+.scanner-panel, .empty-panel { background: radial-gradient(ellipse at 15% 0%, #1b3a5c 0%, #102944 40%, #091b2e 100%); }
+.scanner-card { background: rgba(42, 71, 105, .36); border: 1px solid rgba(158, 203, 237, .25); box-shadow: 0 12px 30px #020b1790, inset 0 1px #ffffff10; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.scanner-symbol { background: linear-gradient(145deg, #1b689d, #153e67); border: 1px solid #6eb3db55; }
+.listen-button { background: linear-gradient(110deg, #0874a9, #276ad4); box-shadow: 0 5px 16px #09639b45; transition: transform .18s ease, filter .18s ease, box-shadow .18s ease; }
+.listen-button:hover, .listen-button:focus-visible { background: linear-gradient(110deg, #0874a9, #276ad4); filter: brightness(1.12); }
+.listen-button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px #09639b65; }
+.bottom-nav { background: rgba(20, 42, 67, .86); border: 1px solid rgba(137, 191, 231, .25); box-shadow: 0 8px 24px #0008, inset 0 1px #ffffff12; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.bottom-nav a { transition: background .18s ease, color .18s ease, transform .18s ease; }
+.bottom-nav a:hover { background: rgba(92, 164, 218, .16); color: #e6f6ff; transform: translateY(-1px); }
+.bottom-nav a[aria-current="page"] { background: linear-gradient(135deg, #165e8c, #194e9a); color: #f0faff; box-shadow: inset 0 1px #ffffff24; }
+@media (prefers-reduced-motion: reduce) { .bottom-nav a, .social-links a, .listen-button { transition: none; } .bottom-nav a:hover, .social-links a:hover, .listen-button:hover { transform: none; } }
