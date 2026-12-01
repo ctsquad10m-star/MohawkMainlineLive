@@ -4,7 +4,7 @@ Publish the complete `frontend` directory through GitHub Pages. In Google Sites,
 
 https://ctsquad10m-star.github.io/MohawkMainlineLive/map-embed.html
 
-Resize the embed to give the map and navigation as much height as possible; allow at least 650 px when practical. The five-button navigation stays within the embed. The YouTube, TikTok, and Broadcastify links open their external sites in a new tab. The scanner screen links to Broadcastify; it does not provide an embedded audio player without an authorized integration.
+Resize the embed to give the map and navigation as much height as possible; allow at least 650 px when practical. The five-button navigation stays within the embed. The YouTube, TikTok, and Broadcastify links open their external sites in a new tab. The scanner section embeds the Broadcastify feed page. Its frame remains mounted when switching sections; the scanner shortcut returns visitors to the player. Embedded playback depends on Broadcastify and the visitor’s browser.
 
 For a custom HTML embed, use:
 

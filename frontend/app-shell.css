@@ -56,3 +56,17 @@ html,body { margin:0; width:100%; height:100%; }
 /* Keep the navigation on top of the map without changing its glass styling. */
 .bottom-nav { position: absolute; z-index: 5; left: 50%; bottom: max(6px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; }
 .scanner-panel, .empty-panel { padding-bottom: 100px; }
+
+/* Keep the same Broadcastify frame mounted when the visitor changes sections. */
+.scanner-panel:not([hidden]) { display: flex; flex-direction: column; gap: 12px; padding: 16px clamp(12px, 3vw, 28px) 84px; overflow: hidden; }
+.scanner-heading { flex: none; display: flex; align-items: end; justify-content: space-between; gap: 12px; width: min(100%, 1100px); margin: 0 auto; }
+.scanner-heading h1 { margin: 4px 0 0; font-size: clamp(16px, 2.6vw, 22px); line-height: 1.2; }
+.scanner-heading p { margin: 0; max-width: 320px; color: #b1c8d9; font-size: 11px; line-height: 1.4; }
+.scanner-player { flex: 1; min-height: 0; width: min(100%, 1100px); margin: 0 auto; overflow: hidden; border: 1px solid #b4dbf53d; border-radius: 16px; background: #0b1929; box-shadow: 0 12px 32px #0006; }
+.scanner-player iframe { display: block; width: 100%; height: 100%; border: 0; background: #0b1929; }
+.scanner-shortcut { position: absolute; z-index: 6; left: max(10px, calc((100% - 560px) / 2)); bottom: calc(129px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 6px 12px; border: 1px solid #c7eaff70; border-radius: 14px; color: #edf9ff; background: linear-gradient(145deg, #dff4ff2c, #9bd1f20d), #12314be8; box-shadow: 0 5px 18px #0008, inset 0 1px #ffffff40; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); text-decoration: none; font-size: 11px; font-weight: 800; }
+.scanner-shortcut[hidden] { display: none; }
+.scanner-shortcut > span:first-child { color: #8edaff; font-size: 16px; }
+.scanner-shortcut small { display: block; color: #bed2e0; font-size: 9px; font-weight: 500; }
+.scanner-shortcut:focus-visible { outline: 2px solid #a7e1ff; outline-offset: 2px; }
+@media(max-width: 600px) { .scanner-panel:not([hidden]) { gap: 8px; padding: 10px 8px 82px; } .scanner-heading { display: block; padding: 0 4px; } .scanner-heading h1 { font-size: 15px; } .scanner-heading p { margin-top: 4px; font-size: 10px; } .scanner-player { border-radius: 12px; } }
