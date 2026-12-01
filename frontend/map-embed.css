@@ -121,3 +121,20 @@ html, body { height: 100%; }
 .fit-route:hover, .fit-route:focus-visible { background: linear-gradient(145deg, #a6ddff45, #2476b5b8 45%, #194c87d9); }
 .map-legend summary { background: linear-gradient(145deg, #bde8ff40, #1a5581d9); border-color: #c7ebff69; box-shadow: inset 0 1px #ffffff35, 0 5px 14px #0006; }
 .legend-content { background: linear-gradient(145deg, #b8e4ff1b, #8ec9ee08), #132d44dc; border-color: #c7ebff55; }
+
+/* Floating map controls leave the map visible underneath. */
+.rail-map { grid-template-rows: minmax(180px, 1fr) auto; }
+.floating-map-controls { position: absolute; z-index: 3; top: 10px; right: 10px; width: min(680px, calc(100% - 78px)); padding: 7px 9px; border: 1px solid #c7eaff65; border-radius: 16px; background: linear-gradient(135deg, #d5efff28, #91c6ef0d), #0e263fd9; box-shadow: inset 0 1px #ffffff35, 0 7px 24px #0008; backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%); }
+.floating-map-controls .map-header { justify-content: flex-end; gap: 6px; padding: 0; border: 0; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.floating-map-controls .map-toolbar { justify-content: flex-end; gap: 5px 14px; min-height: 0; padding: 7px 2px 0; border: 0; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.floating-map-controls .map-toolbar label { white-space: nowrap; }
+.floating-map-controls #mapStatus { display: block; text-align: right; color: #ffd29c; font-size: 11px; }
+.floating-map-controls #mapStatus:empty { display: none; }
+@media (max-width: 600px) {
+  .rail-map { grid-template-rows: minmax(180px, 1fr) auto; }
+  .floating-map-controls { top: 7px; right: 7px; width: calc(100% - 57px); padding: 6px; border-radius: 13px; }
+  .floating-map-controls .map-header { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .floating-map-controls .fit-route { min-height: 34px; font-size: 10px; padding: 4px; }
+  .floating-map-controls .map-toolbar { justify-content: center; gap: 2px 9px; padding: 4px 0 0; }
+  .floating-map-controls .map-toolbar label { min-height: 28px; font-size: 10px; }
+}

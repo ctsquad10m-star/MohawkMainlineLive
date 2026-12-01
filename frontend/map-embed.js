@@ -202,21 +202,21 @@
   async function refresh() {
     const status = document.getElementById("mapStatus");
     if (!corridorSegments.length) throw new Error("Corridor geometry has not loaded");
-    status.textContent = "Refreshing…";
+
     const [amtrak, heritage] = await Promise.allSettled([fetchJson("https://api.amtraker.com/v3/trains"), fetchJson("data/heritage_raw.json")]);
     let amtrakMessage = "Amtrak unavailable", heritageMessage = "Heritage feed unavailable";
     if (amtrak.status === "fulfilled") {
-      try { amtrakMessage = `${drawAmtrak(amtrak.value)} Amtrak`; } catch (error) { console.error(error); }
+      try { drawAmtrak(amtrak.value); amtrakMessage = ""; } catch (error) { console.error(error); }
     } else console.error(amtrak.reason);
     if (heritage.status === "fulfilled") {
       try {
-        heritageMessage = `${drawHeritage(heritage.value)} Heritage reports · snapshot ${heritage.value.updated || "time unavailable"}`;
+        drawHeritage(heritage.value); heritageMessage = "";
       } catch (error) { console.error(error); }
     } else console.error(heritage.reason);
     updateMarkerGroups();
     const refreshed = new Date();
     document.getElementById("updatedAt").textContent = formatTime(refreshed);
-    status.textContent = `${amtrakMessage} • ${heritageMessage} • checked ${formatTime(refreshed)}`;
+    status.textContent = [amtrakMessage, heritageMessage].filter(Boolean).join(" • ");
   }
 
   document.getElementById("resetView").addEventListener("click", () => window.resetMapView());
