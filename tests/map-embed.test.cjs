@@ -42,6 +42,8 @@ setTimeout(() => {
   assert.match(livePopup, /5 min early/);
   assert.match(livePopup, /1 of 3 stops departed/);
   assert.match(livePopup, /Upcoming stops/);
+  assert.match(livePopup, /Utica arrival/);
+  assert.doesNotMatch(layers[1].markers[0].content, /Utica arrival/);
   assert.doesNotMatch(livePopup, /Canceled stop/);
   assert.match(layers[1].markers[0].content, /Heritage|sightings/);
   assert.doesNotMatch(layers[1].markers[0].content, /Route progress|Upcoming stops/);
@@ -84,3 +86,17 @@ assert.equal(timing({ schArr: '2026-11-30T10:00:00Z', arr: '2026-11-30T10:00:00Z
 assert.equal(timing({ schArr: '2026-11-30T10:00:00Z', arr: '2026-11-30T09:55:00Z' }).label, '5 min early');
 assert.equal(timing({ schArr: '2026-11-30T10:00:00Z', arr: '2026-11-30T10:15:00Z' }).label, '15 min late');
 assert.equal(timing({ schArr: '2026-11-30T10:00:00Z' }).label, 'Timing unavailable');
+
+const countdownCode = source.slice(source.indexOf("  function arrivalCountdown("), source.indexOf("  function amtrakPopup("));
+const countdown = vm.runInNewContext(`${countdownCode}\narrivalCountdown`);
+const now = Date.parse("2026-11-30T10:00:00Z");
+assert.equal(countdown("2026-11-30T10:25:00Z", now), "About 25 min");
+assert.equal(countdown("2026-11-30T11:05:00Z", now), "About 1 hr 5 min");
+assert.equal(countdown("2026-11-30T09:59:00Z", now), "Estimated arrival time passed");
+assert.equal(countdown(null, now), "Estimate unavailable");
+
+const popupCode = source.slice(source.indexOf("  function stopTime("), source.indexOf("  function drawAmtrak("));
+const popupForTest = vm.runInNewContext(`const escapeHtml = value => String(value ?? "—");\n${popupCode}\namtrakPopup`);
+const trainWithUtica = status => ({ trainNum: "48", stations: [{ code: "UCA", name: "Utica", status, arr: "2027-01-01T10:00:00Z" }] });
+assert.match(popupForTest(trainWithUtica("Enroute")), /Utica arrival/);
+for (const status of ["Departed", "Station", "Canceled"]) assert.doesNotMatch(popupForTest(trainWithUtica(status)), /Utica arrival/);

@@ -124,12 +124,26 @@
     return { label: "On time", kind: "on-time" };
   }
 
+  function arrivalCountdown(estimate, now = Date.now()) {
+    const arrival = typeof estimate === "number" ? estimate : Date.parse(estimate);
+    if (!Number.isFinite(arrival)) return "Estimate unavailable";
+    const minutes = Math.ceil((arrival - now) / 60000);
+    if (minutes <= 0) return "Estimated arrival time passed";
+    if (minutes < 60) return `About ${minutes} min`;
+    const hours = Math.floor(minutes / 60), remainder = minutes % 60;
+    return `About ${hours} hr${remainder ? ` ${remainder} min` : ""}`;
+  }
+
   function amtrakPopup(train) {
     const stations = train.stations.filter(station => station && typeof station === "object");
     const activeStops = stations.filter(station => !["cancelled", "canceled"].includes(String(station.status || "").toLowerCase()));
     const completed = activeStops.filter(station => String(station.status || "").toLowerCase() === "departed").length;
     const upcoming = activeStops.filter(station => String(station.status || "").toLowerCase() !== "departed").slice(0, 4);
     const next = upcoming[0], utica = stations.find(station => station.code === "UCA");
+    const uticaIndex = stations.indexOf(utica);
+    const headingToUtica = utica && String(utica.status || "").toLowerCase() === "enroute" && !stations.slice(uticaIndex + 1).some(station => String(station.status || "").toLowerCase() === "departed");
+    const uticaArrival = headingToUtica && utica.arr ? Date.parse(utica.arr) : NaN;
+    const uticaCountdown = headingToUtica ? `<dt>Utica arrival</dt><dd${Number.isFinite(uticaArrival) ? ` data-utica-arrival="${uticaArrival}"` : ""}>${escapeHtml(arrivalCountdown(utica.arr))}</dd>` : "";
     const timing = timingStatus(next);
     const percent = activeStops.length ? Math.round(completed / activeStops.length * 100) : 0;
     const positionTime = train.lastValTS && !Number.isNaN(Date.parse(train.lastValTS)) ? new Date(train.lastValTS).toLocaleString() : "Unavailable";
@@ -138,7 +152,7 @@
       const state = timingStatus(stop);
       return `<li class="amtrak-stop"><div><strong>${escapeHtml(stop.name || stop.code || "Unnamed stop")}</strong><span>${escapeHtml(stop.status || "Status unavailable")} · ${escapeHtml(state.label)}</span></div><div class="amtrak-stop-time"><strong>${escapeHtml(estimate)}</strong><span>Scheduled ${escapeHtml(scheduled)}</span></div></li>`;
     }).join("") : '<li class="amtrak-empty">No upcoming stops available.</li>';
-    return `<div class="amtrak-popup"><div class="amtrak-popup-head"><div><span class="amtrak-kicker">LIVE AMTRAK</span><h2>Train ${escapeHtml(train.trainNum)}</h2><p>${escapeHtml(train.routeName || "Route unavailable")}</p></div><span class="amtrak-timing ${timing.kind}">${escapeHtml(timing.label)}</span></div><p class="amtrak-timing-note">Timing based on next stop’s estimated arrival.</p><div class="amtrak-progress-head"><strong>Route progress</strong><span>${completed} of ${activeStops.length} stops departed</span></div><div class="amtrak-progress" role="progressbar" aria-label="Stops departed" aria-valuemin="0" aria-valuemax="${activeStops.length}" aria-valuenow="${completed}"><span style="width:${percent}%"></span></div><dl class="popup-grid amtrak-details"><dt>Next stop</dt><dd>${escapeHtml(next?.name || "Unavailable")}</dd><dt>Utica status</dt><dd>${escapeHtml(utica?.status || "Unavailable")}</dd><dt>Position updated</dt><dd>${escapeHtml(positionTime)}</dd></dl><div class="amtrak-stops-head"><strong>Upcoming stops</strong><span>Station local time</span></div><ul class="amtrak-stops">${stops}</ul><p class="popup-note">Passenger train with Utica in its stop list · Amtraker / Amtrak. Estimates may change.</p></div>`;
+    return `<div class="amtrak-popup"><div class="amtrak-popup-head"><div><span class="amtrak-kicker">LIVE AMTRAK</span><h2>Train ${escapeHtml(train.trainNum)}</h2><p>${escapeHtml(train.routeName || "Route unavailable")}</p></div><span class="amtrak-timing ${timing.kind}">${escapeHtml(timing.label)}</span></div><p class="amtrak-timing-note">Timing based on next stop’s estimated arrival.</p><div class="amtrak-progress-head"><strong>Route progress</strong><span>${completed} of ${activeStops.length} stops departed</span></div><div class="amtrak-progress" role="progressbar" aria-label="Stops departed" aria-valuemin="0" aria-valuemax="${activeStops.length}" aria-valuenow="${completed}"><span style="width:${percent}%"></span></div><dl class="popup-grid amtrak-details"><dt>Next stop</dt><dd>${escapeHtml(next?.name || "Unavailable")}</dd><dt>Utica status</dt><dd>${escapeHtml(utica?.status || "Unavailable")}</dd>${uticaCountdown}<dt>Position updated</dt><dd>${escapeHtml(positionTime)}</dd></dl><div class="amtrak-stops-head"><strong>Upcoming stops</strong><span>Station local time</span></div><ul class="amtrak-stops">${stops}</ul><p class="popup-note">Passenger train with Utica in its stop list · Amtraker / Amtrak. Estimates may change.</p></div>`;
   }
 
   function drawAmtrak(data) {
@@ -208,6 +222,9 @@
   document.getElementById("resetView").addEventListener("click", () => window.resetMapView());
   document.getElementById("tiltView").addEventListener("click", () => window.tiltMapView());
   document.getElementById("toggleAmtrak").addEventListener("change", updateMarkerGroups);
+  setInterval(() => document.querySelectorAll("[data-utica-arrival]").forEach(element => {
+    element.textContent = arrivalCountdown(Number(element.dataset.uticaArrival));
+  }), 30_000);
   document.getElementById("toggleHeritage").addEventListener("change", updateMarkerGroups);
   document.getElementById("fitRoute").addEventListener("click", () => routeBounds?.isValid() && map.fitBounds(routeBounds, { padding: [28, 28] }));
   document.getElementById("fitNetwork").addEventListener("click", () => networkBounds?.isValid() && map.fitBounds(networkBounds, { padding: [28, 28] }));
