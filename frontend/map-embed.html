@@ -2,53 +2,43 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <title>Mohawk Mainline Live Map</title>
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="map-embed.css?v=20261201-mobile-legend">
+  <title>Mohawk Mainline Live</title>
+  <link rel="stylesheet" href="app-shell.css?v=20261201-nav">
 </head>
 <body>
-  <main class="rail-map" aria-label="Mohawk Mainline live train map">
-    <header class="map-header">
-      <button class="fit-route" id="fitRoute" type="button">Fit Mohawk route</button>
-      <button class="fit-route" id="resetView" type="button">2D view</button>
-      <button class="fit-route" id="tiltView" type="button">Angled view</button>
-      <button class="fit-route" id="fitNetwork" type="button">Fit selected corridors</button>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">M</span><div><strong>Mohawk Mainline Live</strong><span>Central New York rail, live</span></div></div>
+      <div class="social-links" aria-label="Follow Mohawk Mainline">
+        <a href="https://www.youtube.com/@mohawkmainline" target="_blank" rel="noopener noreferrer" aria-label="Mohawk Mainline on YouTube">YouTube <span aria-hidden="true">↗</span></a>
+        <a href="https://www.tiktok.com/@mohawkmainline" target="_blank" rel="noopener noreferrer" aria-label="Mohawk Mainline on TikTok">TikTok <span aria-hidden="true">↗</span></a>
+      </div>
     </header>
-
-    <div class="map-toolbar" aria-label="Map layers">
-      <label><input id="toggleAmtrak" type="checkbox" checked> Amtrak live</label>
-      <label><input id="toggleHeritage" type="checkbox" checked> Heritage Units reports</label>
-      <span class="cluster-hint">Numbered circles group nearby markers; click to expand.</span>
-      <span class="divider" aria-hidden="true"></span>
-      <span id="mapStatus" role="status">Loading live data…</span>
-    </div>
-
-    <div class="map-frame">
-      <div id="map" aria-label="Interactive map. Use plus and minus controls to zoom."></div>
-      <details class="map-legend">
-        <summary>Map key</summary>
-        <div class="legend-content">
-          <div><span class="legend-line mohawk"></span> Mohawk route</div>
-          <div><span class="legend-line corridor"></span> Selected rail corridors</div>
-          <div><span class="legend-marker amtrak"></span> Live Amtrak train</div>
-          <div><span class="legend-marker heritage"></span> Heritage Units report</div>
-          <div><span class="legend-cluster">2</span> Nearby markers; tap to expand</div>
-          <p>Heritage Units markers show reported sightings, not live locations.</p>
-        </div>
-      </details>
-    </div>
-
-    <section class="map-summary" aria-label="Current map summary">
-      <div><strong id="amtrakCount">—</strong><span>Amtrak active</span></div>
-      <div><strong id="heritageCount">—</strong><span>Heritage Units reports</span></div>
-      <div><strong id="updatedAt">—</strong><span>Last refreshed</span></div>
-    </section>
-  </main>
-
-  <script src="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
-  <script src="maplibre-bridge.js?v=20261201-mobile-legend"></script>
-  <script src="map-embed.js?v=20261201-mobile-legend"></script>
+    <main class="app-content">
+      <section id="panel-scanner" class="app-panel scanner-panel" aria-labelledby="title-scanner" hidden>
+        <div class="section-heading"><span class="eyebrow">MOHAWK MAINLINE LIVE</span><h1 id="title-scanner">Railroad scanner</h1><p>Listen along the Mohawk corridor.</p></div>
+        <article class="scanner-card">
+          <span class="scanner-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 10v11m-3 0h6m-7-7a6 6 0 0 1 8 0M5 11a10 10 0 0 1 14 0M9 7a5 5 0 0 1 6 0"/><circle cx="12" cy="10" r="1"/></svg></span>
+          <div><span class="eyebrow">BROADCASTIFY SCANNER</span><h2>CSX Syracuse to Amsterdam</h2><p>Also monitoring the NYS&amp;W, MA&amp;N and Adirondack Scenic Railway.</p></div>
+          <a class="listen-button" href="https://www.broadcastify.com/listen/feed/36253" target="_blank" rel="noopener noreferrer">Listen on Broadcastify <span aria-hidden="true">↗</span></a>
+          <p class="scanner-note">Opens the live player on Broadcastify. Feed availability is shown there.</p>
+        </article>
+      </section>
+      <section id="panel-cameras" class="app-panel empty-panel" aria-labelledby="title-cameras" hidden><h1 id="title-cameras">Cameras</h1></section>
+      <section id="panel-map" class="app-panel map-panel" aria-label="Live train map"><iframe id="mapFrame" src="map-view.html" title="Mohawk Mainline live train map" allow="fullscreen" loading="eager"></iframe></section>
+      <section id="panel-trains" class="app-panel empty-panel" aria-labelledby="title-trains" hidden><h1 id="title-trains">Trains</h1></section>
+      <section id="panel-settings" class="app-panel empty-panel" aria-labelledby="title-settings" hidden><h1 id="title-settings">Settings</h1></section>
+    </main>
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <a href="#scanner" data-page="scanner" aria-controls="panel-scanner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v10m-3 0h6M8 14a6 6 0 0 1 8 0M5 11a10 10 0 0 1 14 0"/><circle cx="12" cy="10" r="1"/></svg><span>Scanner</span></a>
+      <a href="#cameras" data-page="cameras" aria-controls="panel-cameras"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg><span>Cameras</span></a>
+      <a href="#map" data-page="map" aria-controls="panel-map" class="nav-map" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg><span>Map</span></a>
+      <a href="#trains" data-page="trains" aria-controls="panel-trains"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 10h14M8 21l2-3m6 3-2-3M8 14h.01M16 14h.01"/></svg><span>Trains</span></a>
+      <a href="#settings" data-page="settings" aria-controls="panel-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 4l2.8-.2.9 2.7 2.5 1.3-.6 2.7L21 12l-1.4 2.4.6 2.7-2.5 1.3-.9 2.7L14 21l-2 1-2-1-2.8.1-.9-2.7-2.5-1.3.6-2.7L3 12l1.4-2.5-.6-2.7 2.5-1.3.9-2.7L10 4z"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></a>
+    </nav>
+  </div>
+  <script src="app-shell.js?v=20261201-nav"></script>
 </body>
 </html>

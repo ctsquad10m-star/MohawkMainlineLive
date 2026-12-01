@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const html = fs.readFileSync('frontend/map-embed.html', 'utf8');
+const html = fs.readFileSync('frontend/map-view.html', 'utf8');
 const source = fs.readFileSync('frontend/map-embed.js', 'utf8');
 const elements = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(match => [match[1], { textContent: '', checked: true, addEventListener(type, callback) { this[type] = callback; } }]));
 const layers = [];

@@ -1,18 +1,25 @@
-# Mohawk Mainline live-map embed
+# Mohawk Mainline Live full-page embed
 
-Publish the `frontend` directory (including its `data` directory) on the same web host, then add this iframe to the UCA page:
+Publish the complete `frontend` directory through GitHub Pages. In Google Sites, use **Insert → Embed → By URL** and enter:
+
+https://ctsquad10m-star.github.io/MohawkMainlineLive/map-embed.html
+
+Resize the embed to give the map and navigation as much height as possible; allow at least 650 px when practical. The five-button navigation stays within the embed. The YouTube, TikTok, and Broadcastify links open their external sites in a new tab. The scanner screen links to Broadcastify; it does not provide an embedded audio player without an authorized integration.
+
+For a custom HTML embed, use:
 
 ```html
 <iframe
-  src="/map-embed.html"
-  title="Mohawk Mainline live train map"
+  src="https://ctsquad10m-star.github.io/MohawkMainlineLive/map-embed.html"
+  title="Mohawk Mainline Live"
   width="100%"
-  height="650"
+  height="700"
   loading="lazy"
+  allow="fullscreen"
   style="border:0; display:block">
 </iframe>
 ```
 
-The embedded map checks Amtraker directly once per minute for passenger trains with Utica on their station list. It also checks `data/heritage_raw.json`, which must be refreshed and published by the existing GitHub Actions workflow (or by the backend and the website host). Checking the file does not make old reports current: the map shows the source snapshot and individual sighting times.
+The map checks Amtraker directly once per minute for passenger trains with Utica on their station list. It also checks `data/heritage_raw.json`, refreshed and published by the existing GitHub Actions workflow. Checking the file does not make old reports current: the map shows the source snapshot and individual sighting times.
 
-`data/heritage-corridors.geojson` contains selected railroad geometry from the FRA/BTS North American Rail Network, retrieved in November 2026. Reports within approximately one mile of a selected segment are shown as possible corridor sightings; proximity does not identify the track or guarantee complete coverage. The underlying geometry is a static snapshot and should be periodically checked for changed railroad operations.
+`data/heritage-corridors.geojson` contains selected railroad geometry from the FRA/BTS North American Rail Network, retrieved in November 2026. Reports within approximately one mile of a selected segment are shown as possible corridor sightings; proximity does not identify the track or guarantee complete coverage. The geometry is a static snapshot and should be periodically checked for changed railroad operations.
