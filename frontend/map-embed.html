@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>Mohawk Mainline Live Map</title>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="map-embed.css?v=20261201-compact-layout">
+  <link rel="stylesheet" href="map-embed.css?v=20261201-mobile-legend">
 </head>
 <body>
   <main class="rail-map" aria-label="Mohawk Mainline live train map">
@@ -20,12 +20,25 @@
     <div class="map-toolbar" aria-label="Map layers">
       <label><input id="toggleAmtrak" type="checkbox" checked> Amtrak live</label>
       <label><input id="toggleHeritage" type="checkbox" checked> Heritage Units reports</label>
-      <span>Numbered circles group nearby markers; click to expand.</span>
+      <span class="cluster-hint">Numbered circles group nearby markers; click to expand.</span>
       <span class="divider" aria-hidden="true"></span>
       <span id="mapStatus" role="status">Loading live data…</span>
     </div>
 
-    <div id="map" aria-label="Interactive map. Use plus and minus controls to zoom."></div>
+    <div class="map-frame">
+      <div id="map" aria-label="Interactive map. Use plus and minus controls to zoom."></div>
+      <details class="map-legend">
+        <summary>Map key</summary>
+        <div class="legend-content">
+          <div><span class="legend-line mohawk"></span> Mohawk route</div>
+          <div><span class="legend-line corridor"></span> Selected rail corridors</div>
+          <div><span class="legend-marker amtrak"></span> Live Amtrak train</div>
+          <div><span class="legend-marker heritage"></span> Heritage Units report</div>
+          <div><span class="legend-cluster">2</span> Nearby markers; tap to expand</div>
+          <p>Heritage Units markers show reported sightings, not live locations.</p>
+        </div>
+      </details>
+    </div>
 
     <section class="map-summary" aria-label="Current map summary">
       <div><strong id="amtrakCount">—</strong><span>Amtrak active</span></div>
@@ -35,7 +48,7 @@
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
-  <script src="maplibre-bridge.js?v=20261201-compact-layout"></script>
-  <script src="map-embed.js?v=20261201-compact-layout"></script>
+  <script src="maplibre-bridge.js?v=20261201-mobile-legend"></script>
+  <script src="map-embed.js?v=20261201-mobile-legend"></script>
 </body>
 </html>
