@@ -31,7 +31,16 @@
     }
     clearLayers() { super.clearLayers(); this.openGroup = null; this.render(); }
     addLayer(marker) { super.addLayer(marker); this.render(); }
-    render() {
+    focusMarker(item) {
+      whenReady(this.map, () => {
+        if (!this.markers.includes(item)) return;
+        this.map.resize();
+        this.map.jumpTo({ center: item.lngLat, zoom: Math.max(12, this.map.getZoom()) });
+        this.openGroup = item;
+        this.render(item);
+      });
+    }
+    render(focus) {
       if (!this.map || !this.map.bridgeReady) return;
       this.displayed.forEach(marker => marker.remove());
       this.displayed = [];
@@ -43,12 +52,12 @@
         else groups.push({ x: point.x, y: point.y, items: [marker] });
       }
       for (const group of groups) {
-        if (group.items.length === 1) this.showMarker(group.items[0]);
+        if (group.items.length === 1) this.showMarker(group.items[0], undefined, group.items[0] === focus);
         else if (this.openGroup && group.items.includes(this.openGroup)) {
           group.items.forEach((marker, index) => {
             const angle = 2 * Math.PI * index / group.items.length;
             const radius = Math.max(48, group.items.length * 9);
-            this.showMarker(marker, [Math.cos(angle) * radius, Math.sin(angle) * radius]);
+            this.showMarker(marker, [Math.cos(angle) * radius, Math.sin(angle) * radius], marker === focus);
           });
         } else {
           const button = document.createElement('button');
@@ -60,7 +69,7 @@
         }
       }
     }
-    showMarker(item, offset = [0, 0]) {
+    showMarker(item, offset = [0, 0], open = false) {
       const element = document.createElement('button');
       element.type = 'button'; element.className = item.icon.className;
       element.setAttribute('aria-label', item.title); element.title = item.title;
@@ -68,6 +77,7 @@
       const popup = new maplibregl.Popup({ offset: 22, maxWidth: '340px', closeButton: true }).setHTML(item.content);
       const marker = new maplibregl.Marker({ element, offset, anchor: 'center' }).setLngLat(item.lngLat).setPopup(popup).addTo(this.map);
       this.displayed.push(marker);
+      if (open) marker.togglePopup();
     }
   }
   window.L = {

@@ -18,6 +18,7 @@
       if (name === selected) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
+    document.dispatchEvent(new CustomEvent('app-page-change', { detail: selected }));
   }
   addEventListener('hashchange', showPage);
   showPage();

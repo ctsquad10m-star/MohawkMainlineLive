@@ -5,6 +5,28 @@
   const map = L.map("map", { zoomControl: true, attributionControl: false, maxZoom: 19 }).setView([43.1, -76.1], 8);
   const amtrakLayer = L.layerGroup();
   const heritageLayer = L.layerGroup();
+  const trainDirectory = { amtrak: [], heritage: [] };
+  let directoryStatus = "Waiting for map data…";
+  const parentOrigin = location.origin === "null" ? "*" : location.origin;
+  function sendTrainDirectory() {
+    if (parent === window) return;
+    const trains = Object.values(trainDirectory).flat().map(({ marker, ...entry }) => entry);
+    parent.postMessage({ type: "mohawk-train-directory", trains, status: directoryStatus }, parentOrigin);
+  }
+  addEventListener("message", event => {
+    if (parent === window || event.source !== parent || event.origin !== location.origin) return;
+    if (event.data?.type === "mohawk-request-trains") sendTrainDirectory();
+    if (event.data?.type !== "mohawk-focus-train") return;
+    const source = Object.keys(trainDirectory).find(key => trainDirectory[key].some(entry => entry.id === event.data.id));
+    const entry = source && trainDirectory[source].find(item => item.id === event.data.id);
+    if (!entry) {
+      document.getElementById("mapStatus").textContent = "This train or report is no longer on the map.";
+      return;
+    }
+    document.getElementById(source === "amtrak" ? "toggleAmtrak" : "toggleHeritage").checked = true;
+    updateMarkerGroups();
+    requestAnimationFrame(() => markerGroups.focusMarker?.(entry.marker));
+  });
   const markerGroups = (L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: 40, showCoverageOnHover: false, spiderfyOnMaxZoom: true, spiderfyDistanceMultiplier: 1.5, removeOutsideVisibleBounds: false }) : L.layerGroup()).addTo(map);
   function updateMarkerGroups() {
     markerGroups.clearLayers();
@@ -34,6 +56,11 @@
   };
   const amtrakPhaseScheme = report => railroadFor(report) === "AMTRAK" && /\bphase[\s-]*(?:iii|ii|3|2)(?![a-z0-9])/i.test(String(report.loco || ""));
   const amtrakImage = specialPhase => specialPhase ? "images/amtrak-phase-front-145.png" : "images/amtrak-standard-front-102.png";
+  const heritageImages = { CSX: "images/heritage-csx.png", BNSF: "images/heritage-bnsf.png", CN: "images/heritage-cn.png", UP: "images/heritage-up.png" };
+  const reportImage = report => {
+    const railroad = railroadFor(report);
+    return railroad === "AMTRAK" ? amtrakImage(amtrakPhaseScheme(report)) : heritageImages[railroad] || "images/heritage-default.png";
+  };
   // Original miniature illustrations inspired by common paint schemes; no railroad logos.
   const locomotiveArt = railroad => {
     if (railroad === "AMTRAK") return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 90 22 39Q24 16 37 10Q50 5 63 10Q76 16 78 39L82 90 69 96H31Z" fill="#c6ced7" stroke="#fff" stroke-width="2.2"/><path d="M24 38Q26 17 38 13Q50 9 62 13Q74 17 76 38L73 46Q50 51 27 46Z" fill="#183e69"/><path d="M29 31Q30 22 37 20L47 20V34L29 35ZM53 20h10q7 2 8 11v4l-18-1Z" fill="#bbd8e2" stroke="#f4f9fa" stroke-width="1.5"/><path d="M22 46Q50 56 78 46L79 56Q50 66 21 56Z" fill="#173c67"/><path d="M21 58Q50 68 79 58L80 63Q50 73 20 63Z" fill="#c74e47"/><path d="M22 66Q50 75 78 66L79 80Q50 87 21 80Z" fill="#bdc7cf"/><circle cx="46" cy="42" r="3" fill="#fff5c1"/><circle cx="54" cy="42" r="3" fill="#fff5c1"/><circle cx="30" cy="70" r="3" fill="#fff5c1"/><circle cx="70" cy="70" r="3" fill="#fff5c1"/><path d="M20 81 31 91H69L80 81M38 90h24v6H38Z" fill="#283542" stroke="#fff" stroke-width="1.8"/></svg>`;
@@ -49,7 +76,6 @@
   };
   const markerIcon = (railroad, label, source, specialPhase = false) => {
     const colorClass = ({ AMTRAK: "amtrak", CSX: "csx", BNSF: "bnsf", NYSW: "nysw", NS: "ns", CN: "cn", CPKC: "cpkc", UP: "up", MIXED: "mixed" })[railroad] || "other";
-    const heritageImages = { CSX: "images/heritage-csx.png", BNSF: "images/heritage-bnsf.png", CN: "images/heritage-cn.png", UP: "images/heritage-up.png" };
     const imagePath = railroad === "AMTRAK"
       ? amtrakImage(specialPhase)
       : source === "heritage" ? (heritageImages[railroad] || "images/heritage-default.png") : null;
@@ -134,7 +160,7 @@
     return `About ${hours} hr${remainder ? ` ${remainder} min` : ""}`;
   }
 
-  function amtrakPopup(train) {
+  function amtrakDetails(train) {
     const stations = train.stations.filter(station => station && typeof station === "object");
     const activeStops = stations.filter(station => !["cancelled", "canceled"].includes(String(station.status || "").toLowerCase()));
     const completed = activeStops.filter(station => String(station.status || "").toLowerCase() === "departed").length;
@@ -143,8 +169,13 @@
     const uticaIndex = stations.indexOf(utica);
     const headingToUtica = utica && String(utica.status || "").toLowerCase() === "enroute" && !stations.slice(uticaIndex + 1).some(station => String(station.status || "").toLowerCase() === "departed");
     const uticaArrival = headingToUtica && utica.arr ? Date.parse(utica.arr) : NaN;
-    const uticaCountdown = headingToUtica ? `<dt>Utica arrival</dt><dd${Number.isFinite(uticaArrival) ? ` data-utica-arrival="${uticaArrival}"` : ""}>${escapeHtml(arrivalCountdown(utica.arr))}</dd>` : "";
     const timing = timingStatus(next);
+    return { activeStops, completed, upcoming, next, utica, headingToUtica, uticaArrival, timing };
+  }
+
+  function amtrakPopup(train) {
+    const { activeStops, completed, upcoming, next, utica, headingToUtica, uticaArrival, timing } = amtrakDetails(train);
+    const uticaCountdown = headingToUtica ? `<dt>Utica arrival</dt><dd${Number.isFinite(uticaArrival) ? ` data-utica-arrival="${uticaArrival}"` : ""}>${escapeHtml(arrivalCountdown(utica.arr))}</dd>` : "";
     const percent = activeStops.length ? Math.round(completed / activeStops.length * 100) : 0;
     const positionTime = train.lastValTS && !Number.isNaN(Date.parse(train.lastValTS)) ? new Date(train.lastValTS).toLocaleString() : "Unavailable";
     const stops = upcoming.length ? upcoming.map(stop => {
@@ -157,12 +188,25 @@
 
   function drawAmtrak(data) {
     amtrakLayer.clearLayers();
-    const trains = Object.values(data).flat().filter(train => train && Array.isArray(train.stations) && train.stations.some(station => station.code === "UCA") && Number.isFinite(train.lat) && Number.isFinite(train.lon));
+    const trains = Object.values(data).flat().filter(train => train && Array.isArray(train.stations) && train.stations.some(station => station?.code === "UCA") && Number.isFinite(train.lat) && Number.isFinite(train.lon));
+    const entries = [];
     for (const train of trains) {
-      L.marker([train.lat, train.lon], { icon: markerIcon("AMTRAK", train.trainNum, "passenger"), keyboard: true, title: `Amtrak ${train.trainNum}` })
+      const marker = L.marker([train.lat, train.lon], { icon: markerIcon("AMTRAK", train.trainNum, "passenger"), keyboard: true, title: `Amtrak ${train.trainNum}` })
         .bindPopup(amtrakPopup(train), { maxWidth: 340, minWidth: 265, maxHeight: 260 })
         .addTo(amtrakLayer);
+      const { next, timing, utica, uticaArrival, upcoming, completed, activeStops } = amtrakDetails(train);
+      entries.push({
+        id: JSON.stringify(["amtrak", train.trainID ?? train.trainNum, train.routeName]),
+        marker, title: `Amtrak ${train.trainNum}`, subtitle: train.routeName || "Live Amtrak",
+        kind: "Live Amtrak", image: amtrakImage(false),
+        details: [["Timing", timing.label], ["Next stop", next?.name || next?.code], ["Utica status", utica?.status],
+          ["Estimated Utica arrival", Number.isFinite(uticaArrival) ? stopTime(uticaArrival, utica.tz) : null],
+          ["Route progress", `${completed} of ${activeStops.length} stops departed`],
+          ["Position updated", Number.isFinite(Date.parse(train.lastValTS)) ? new Date(train.lastValTS).toLocaleString() : null]],
+        stops: upcoming.map(stop => [stop.name || stop.code, stopTime(stop.arr || stop.schArr, stop.tz)]),
+      });
     }
+    trainDirectory.amtrak = entries;
     return trains.length;
   }
 
@@ -171,6 +215,7 @@
     heritageLayer.clearLayers();
     const locations = data.raw.map;
     let count = 0;
+    const entries = [];
     for (const location of locations) {
       if (!Number.isFinite(location.lat) || !Number.isFinite(location.lon)) continue;
       const corridor = nearbyCorridor(location.lat, location.lon);
@@ -189,11 +234,22 @@
       const mixedSchemes = railroads.length === 1 && railroads[0] === "AMTRAK" && phases.some(Boolean) && !phases.every(Boolean);
       const railroad = railroads.length === 1 && !mixedSchemes ? railroads[0] : "MIXED";
       const label = reports.length === 1 ? (reports[0].train || String(reports[0].loco || "REPORT").split(" - ")[0]) : `${reports.length} REPORTS`;
-      L.marker([location.lat, location.lon], { icon: markerIcon(railroad, label, "heritage", railroad === "AMTRAK" && phases.every(Boolean)), keyboard: true, title: `${reports.length} Heritage Units reports at ${location.name}` })
+      const marker = L.marker([location.lat, location.lon], { icon: markerIcon(railroad, label, "heritage", railroad === "AMTRAK" && phases.every(Boolean)), keyboard: true, title: `${reports.length} Heritage Units reports at ${location.name}` })
         .bindPopup(`<div><strong>${escapeHtml(location.name)}</strong><p>Near ${escapeHtml(corridor)} · ${reports.length} report(s)</p>${cards.join("<hr>")}<p class="popup-note">Marker images are representative; numbers shown on them may differ from the report. Within approximately one mile of a selected rail segment. The actual track is not verified; these are sightings, not live positions.</p></div>`, { maxHeight: 300 })
         .addTo(heritageLayer);
+      reports.forEach((report, index) => {
+        const time = new Date(Number(report.spottedOn) * 1000);
+        entries.push({
+          id: JSON.stringify(["heritage", report.id ?? [location.lat, location.lon, report.loco, report.spottedOn, index]]),
+          marker, title: report.loco || "Locomotive not reported", subtitle: location.name || corridor,
+          kind: "Heritage Units sighting", image: reportImage(report),
+          details: [["Train symbol", report.train], ["Direction", report.direction], ["Nearby corridor", corridor],
+            ["Reported", report.spottedOn && Number.isFinite(+time) ? time.toLocaleString() : null]],
+        });
+      });
       count += reports.length;
     }
+    trainDirectory.heritage = entries;
     return count;
   }
 
@@ -213,6 +269,8 @@
     } else console.error(heritage.reason);
     updateMarkerGroups();
     status.textContent = [amtrakMessage, heritageMessage].filter(Boolean).join(" • ");
+    directoryStatus = status.textContent ? `${status.textContent}. Showing any last available entries.` : "";
+    sendTrainDirectory();
   }
 
   document.getElementById("resetView").addEventListener("click", () => window.resetMapView());
@@ -228,6 +286,8 @@
   Promise.all([loadRoute(), loadCorridors()]).then(refresh).catch(error => {
     console.error(error);
     document.getElementById("mapStatus").textContent = "Live data is temporarily unavailable. Retrying automatically.";
+    directoryStatus = "Map data is temporarily unavailable.";
+    sendTrainDirectory();
   });
   setInterval(() => (corridorSegments.length ? refresh() : Promise.all([loadRoute(), loadCorridors()]).then(refresh)).catch(error => { console.error(error); document.getElementById("mapStatus").textContent = "Refresh failed; retrying automatically."; }), REFRESH_MS);
 })();
