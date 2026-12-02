@@ -125,6 +125,20 @@
     frame.contentWindow?.postMessage(message, mapOrigin);
   }
 
+  function renderRouteProgress(progress) {
+    if (!progress) return '';
+    const { completed, total } = progress;
+    if (!Number.isInteger(total) || total <= 0 || !Number.isInteger(completed) || completed < 0 || completed > total) {
+      return '<p class="map-train-progress">Route progress unavailable</p>';
+    }
+    const percent = Math.round(completed / total * 100);
+    return `<div class="map-train-progress">
+      <div><strong>Route progress</strong><strong>${percent}%</strong></div>
+      <progress value="${completed}" max="${total}" aria-label="Route progress" aria-valuetext="${completed} of ${total} stops departed, ${percent}%"></progress>
+      <small>${completed} of ${total} stops departed</small>
+    </div>`;
+  }
+
   function renderMapTrains(trains, status) {
     byId('mapTrainListStatus').textContent = status || (trains.length
       ? `${trains.length} live trains and sightings on the map`
@@ -138,7 +152,8 @@
         <div class="map-train-details">
           <span class="train-tag">${escapeHtml(train.kind)}</span>
           <h3>${escapeHtml(train.title)}</h3><p>${escapeHtml(train.subtitle)}</p>
-          <dl>${train.details.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value || 'Unavailable')}</dd>`).join('')}</dl>
+          <dl>${train.details.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value || 'Unavailable')}</dd></div>`).join('')}</dl>
+          ${renderRouteProgress(train.progress)}
           ${train.stops?.length ? `<details data-train-id="${escapeHtml(train.id)}"${expanded.has(train.id) ? ' open' : ''}><summary>Upcoming stops</summary><ul>${train.stops.map(([name, time]) => `<li>${escapeHtml(name)} · ${escapeHtml(time)}</li>`).join('')}</ul></details>` : ''}
           <button type="button" data-train-id="${escapeHtml(train.id)}" aria-label="Show ${escapeHtml(train.title)} on map">Show on map</button>
         </div>

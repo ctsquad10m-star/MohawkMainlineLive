@@ -201,8 +201,8 @@
         kind: "Live Amtrak", image: amtrakImage(false),
         details: [["Timing", timing.label], ["Next stop", next?.name || next?.code], ["Utica status", utica?.status],
           ["Estimated Utica arrival", Number.isFinite(uticaArrival) ? stopTime(uticaArrival, utica.tz) : null],
-          ["Route progress", `${completed} of ${activeStops.length} stops departed`],
           ["Position updated", Number.isFinite(Date.parse(train.lastValTS)) ? new Date(train.lastValTS).toLocaleString() : null]],
+        progress: { completed, total: activeStops.length },
         stops: upcoming.map(stop => [stop.name || stop.code, stopTime(stop.arr || stop.schArr, stop.tz)]),
       });
     }
