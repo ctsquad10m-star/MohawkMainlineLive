@@ -36,7 +36,6 @@
     frame.contentWindow?.postMessage({
       type: 'mohawk-appearance',
       theme: root.dataset.theme,
-      accent: preferences.accent,
       reduced: preferences.reduced || systemMotion.matches,
     }, mapOrigin);
   }
@@ -45,6 +44,7 @@
     root.dataset.theme = preferences.theme === 'system' ? (systemTheme.matches ? 'light' : 'dark') : preferences.theme;
     root.toggleAttribute('data-reduced-effects', preferences.reduced || systemMotion.matches);
     root.style.setProperty('--app-accent', preferences.accent);
+    root.toggleAttribute('data-custom-accent', preferences.accent.toLowerCase() !== defaults.accent);
     snow.hidden = !preferences.snow;
     if (preferences.snow && !snow.childElementCount) {
       for (let i = 0; i < 32; i++) {

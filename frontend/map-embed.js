@@ -22,7 +22,6 @@
       const reduced = event.data.reduced === true;
       root.dataset.theme = theme;
       root.toggleAttribute("data-reduced-effects", reduced);
-      if (/^#[0-9a-f]{6}$/i.test(event.data.accent)) root.style.setProperty("--app-accent", event.data.accent);
       document.getElementById("tiltView").disabled = reduced;
       window.setMapAppearance(theme, reduced);
     }

@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>Mohawk Mainline Live</title>
   <link rel="stylesheet" href="app-shell.css?v=20261201-compact-trains">
-  <link rel="stylesheet" href="app-preferences.css?v=1">
+  <link rel="stylesheet" href="app-preferences.css?v=3">
 </head>
 <body>
   <div class="app-shell">
@@ -61,7 +61,7 @@
           </div>
         </article>
       </section>
-      <section id="panel-map" class="app-panel map-panel" aria-label="Live train map"><iframe id="mapFrame" src="map-view.html?v=20261201-settings" title="Mohawk Mainline live train map" allow="fullscreen" loading="eager"></iframe></section>
+      <section id="panel-map" class="app-panel map-panel" aria-label="Live train map"><iframe id="mapFrame" src="map-view.html?v=20261201-accent" title="Mohawk Mainline live train map" allow="fullscreen" loading="eager"></iframe></section>
       <section id="panel-trains" class="app-panel trains-panel" aria-labelledby="title-trains" hidden>
         <h1 id="title-trains">Trains</h1>
         <article class="trains-card" aria-labelledby="title-train-log">
@@ -96,7 +96,7 @@
             <label class="preference-row"><span>Theme</span>
               <select name="theme"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Match device</option></select>
             </label>
-            <label class="preference-row"><span>Accent color<small>Applies to app controls and highlights.</small></span>
+            <label class="preference-row"><span>Accent color<small>Tints app surfaces and controls outside the map.</small></span>
               <input name="accent" type="color" value="#65bcff">
             </label>
             <label class="preference-row"><span>Winter snowfall<small>Snow across all tabs. Snow stays still when motion is reduced.</small></span>
@@ -137,7 +137,7 @@
   </div>
   <script src="app-cameras.js?v=20261201-camera-arrows"></script>
   <script src="app-trains.js?v=20261201-compact-trains"></script>
-  <script src="app-preferences.js?v=1"></script>
+  <script src="app-preferences.js?v=2"></script>
   <script src="app-shell.js?v=20261201-cameras"></script>
 </body>
 </html>
