@@ -7,14 +7,25 @@
   const heritageLayer = L.layerGroup();
   const trainDirectory = { amtrak: [], heritage: [] };
   let directoryStatus = "Waiting for map data…";
+  let heritageReady = false;
   const parentOrigin = location.origin === "null" ? "*" : location.origin;
   function sendTrainDirectory() {
     if (parent === window) return;
     const trains = Object.values(trainDirectory).flat().map(({ marker, ...entry }) => entry);
-    parent.postMessage({ type: "mohawk-train-directory", trains, status: directoryStatus }, parentOrigin);
+    parent.postMessage({ type: "mohawk-train-directory", trains, status: directoryStatus, heritageReady }, parentOrigin);
   }
   addEventListener("message", event => {
     if (parent === window || event.source !== parent || event.origin !== location.origin) return;
+    if (event.data?.type === "mohawk-appearance") {
+      const root = document.documentElement;
+      const theme = event.data.theme === "light" ? "light" : "dark";
+      const reduced = event.data.reduced === true;
+      root.dataset.theme = theme;
+      root.toggleAttribute("data-reduced-effects", reduced);
+      if (/^#[0-9a-f]{6}$/i.test(event.data.accent)) root.style.setProperty("--app-accent", event.data.accent);
+      document.getElementById("tiltView").disabled = reduced;
+      window.setMapAppearance(theme, reduced);
+    }
     if (event.data?.type === "mohawk-request-trains") sendTrainDirectory();
     if (event.data?.type !== "mohawk-focus-train") return;
     const source = Object.keys(trainDirectory).find(key => trainDirectory[key].some(entry => entry.id === event.data.id));
@@ -264,7 +275,7 @@
     } else console.error(amtrak.reason);
     if (heritage.status === "fulfilled") {
       try {
-        drawHeritage(heritage.value); heritageMessage = "";
+        drawHeritage(heritage.value); heritageMessage = ""; heritageReady = true;
       } catch (error) { console.error(error); }
     } else console.error(heritage.reason);
     updateMarkerGroups();
@@ -289,5 +300,6 @@
     directoryStatus = "Map data is temporarily unavailable.";
     sendTrainDirectory();
   });
+  if (parent !== window) parent.postMessage({ type: "mohawk-map-ready" }, parentOrigin);
   setInterval(() => (corridorSegments.length ? refresh() : Promise.all([loadRoute(), loadCorridors()]).then(refresh)).catch(error => { console.error(error); document.getElementById("mapStatus").textContent = "Refresh failed; retrying automatically."; }), REFRESH_MS);
 })();

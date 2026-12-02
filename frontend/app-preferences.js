@@ -1,0 +1,128 @@
+(() => {
+  'use strict';
+
+  const defaults = { theme: 'dark', accent: '#65bcff', snow: false, reduced: false, alerts: false };
+  const storageKey = 'mohawk-app-preferences-v1';
+  const root = document.documentElement;
+  const form = document.getElementById('appPreferences');
+  const status = document.getElementById('preferencesStatus');
+  const frame = document.getElementById('mapFrame');
+  const snow = document.getElementById('winterSnow');
+  const alert = document.getElementById('heritageAlert');
+  const alertText = document.getElementById('heritageAlertText');
+  const systemTheme = matchMedia('(prefers-color-scheme: light)');
+  const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const mapOrigin = location.origin === 'null' ? '*' : location.origin;
+  const controls = form.elements;
+  const seenReports = new Set();
+  let haveReportBaseline = false;
+
+  function readPreferences() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey)) || {};
+      return {
+        theme: ['dark', 'light', 'system'].includes(saved.theme) ? saved.theme : defaults.theme,
+        accent: /^#[0-9a-f]{6}$/i.test(saved.accent) ? saved.accent : defaults.accent,
+        snow: saved.snow === true, reduced: saved.reduced === true, alerts: saved.alerts === true,
+      };
+    } catch {
+      status.textContent = 'Saved preferences are unavailable in this browser.';
+      return { ...defaults };
+    }
+  }
+  let preferences = readPreferences();
+
+  function syncMap() {
+    frame.contentWindow?.postMessage({
+      type: 'mohawk-appearance',
+      theme: root.dataset.theme,
+      accent: preferences.accent,
+      reduced: preferences.reduced || systemMotion.matches,
+    }, mapOrigin);
+  }
+
+  function applyPreferences() {
+    root.dataset.theme = preferences.theme === 'system' ? (systemTheme.matches ? 'light' : 'dark') : preferences.theme;
+    root.toggleAttribute('data-reduced-effects', preferences.reduced || systemMotion.matches);
+    root.style.setProperty('--app-accent', preferences.accent);
+    snow.hidden = !preferences.snow;
+    if (preferences.snow && !snow.childElementCount) {
+      for (let i = 0; i < 32; i++) {
+        const flake = document.createElement('span');
+        flake.style.setProperty('--x', `${(i * 37 + 11) % 100}%`);
+        flake.style.setProperty('--y', `${(i * 29 + 7) % 100}%`);
+        flake.style.setProperty('--size', `${2 + i % 4}px`);
+        flake.style.setProperty('--duration', `${9 + i % 9}s`);
+        flake.style.setProperty('--delay', `-${i * 1.7}s`);
+        snow.append(flake);
+      }
+    }
+    if (!preferences.alerts) dismissAlert();
+    syncMap();
+  }
+
+  function updateControls() {
+    controls.theme.value = preferences.theme;
+    controls.accent.value = preferences.accent;
+    for (const key of ['snow', 'reduced', 'alerts']) controls[key].checked = preferences[key];
+  }
+
+  function savePreferences() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(preferences));
+      status.textContent = 'Preferences saved in this browser.';
+    } catch {
+      status.textContent = 'Preferences apply for this visit. This browser blocked saving.';
+    }
+    applyPreferences();
+  }
+
+  function dismissAlert() {
+    alert.hidden = true;
+    alertText.textContent = '';
+  }
+
+  form.addEventListener('submit', event => event.preventDefault());
+  form.addEventListener('change', () => {
+    preferences = {
+      theme: controls.theme.value, accent: controls.accent.value,
+      snow: controls.snow.checked, reduced: controls.reduced.checked, alerts: controls.alerts.checked,
+    };
+    savePreferences();
+  });
+  document.getElementById('resetPreferences').addEventListener('click', () => {
+    preferences = { ...defaults };
+    updateControls();
+    savePreferences();
+  });
+  document.getElementById('dismissHeritageAlert').addEventListener('click', dismissAlert);
+  alert.querySelector('a').addEventListener('click', dismissAlert);
+  frame.addEventListener('load', syncMap);
+  systemTheme.addEventListener('change', applyPreferences);
+  systemMotion.addEventListener('change', applyPreferences);
+
+  addEventListener('message', event => {
+    if (event.source !== frame.contentWindow || event.origin !== location.origin) return;
+    const data = event.data;
+    if (data?.type === 'mohawk-map-ready') syncMap();
+    if (data?.type !== 'mohawk-train-directory' || !data.heritageReady || !Array.isArray(data.trains)) return;
+    const fresh = [];
+    for (const entry of data.trains) {
+      if (entry.kind !== 'Heritage Units sighting' || seenReports.has(entry.id)) continue;
+      seenReports.add(entry.id);
+      fresh.push(entry);
+    }
+    if (preferences.alerts && haveReportBaseline && fresh.length) {
+      alert.hidden = false;
+      alertText.textContent = fresh.length === 1
+        ? `New Heritage Units report: ${fresh[0].title} near ${fresh[0].subtitle}.`
+        : `${fresh.length} new Heritage Units reports. Latest update includes ${fresh[0].title}.`;
+    }
+    haveReportBaseline = true;
+  });
+  document.addEventListener('app-page-change', event => {
+    root.dataset.appPage = event.detail;
+  });
+  updateControls();
+  applyPreferences();
+})();

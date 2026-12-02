@@ -2,6 +2,9 @@
 (() => {
   'use strict';
   let currentMap;
+  let currentTheme = 'dark';
+  let reducedEffects = false;
+  const baseTile = theme => `https://a.basemaps.cartocdn.com/${theme === 'light' ? 'light_all' : 'dark_all'}/{z}/{x}/{y}.png?key=cb1_28s6_2_927343ab0c211e0b246e6fbf`;
   const whenReady = (map, fn) => map.bridgeReady ? fn() : map.once('load', fn);
   const boundsFor = geojson => {
     const bounds = new maplibregl.LngLatBounds();
@@ -82,7 +85,7 @@
   }
   window.L = {
     map(id, options) {
-      const map = new maplibregl.Map({ container: id, style: { version: 8, sources: { base: { type: 'raster', tiles: ['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png?key=cb1_28s6_2_927343ab0c211e0b246e6fbf'], tileSize: 256, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] }, center: [-76.1, 43.1], zoom: 8, pitch: 45, maxZoom: options.maxZoom, attributionControl: false });
+      const map = new maplibregl.Map({ container: id, style: { version: 8, sources: { base: { type: 'raster', tiles: [baseTile(currentTheme)], tileSize: 256, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] }, center: [-76.1, 43.1], zoom: 8, pitch: 45, maxZoom: options.maxZoom, attributionControl: false });
       map.bridgeReady = false;
       map.once('load', () => { map.bridgeReady = true; });
       map.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-right');
@@ -112,5 +115,18 @@
     }
   };
   window.resetMapView = () => currentMap?.easeTo({ pitch: 0, bearing: 0 });
-  window.tiltMapView = () => currentMap?.easeTo({ pitch: 45, bearing: 0 });
+  window.tiltMapView = () => {
+    if (!reducedEffects) currentMap?.easeTo({ pitch: 45, bearing: 0 });
+  };
+  window.setMapAppearance = (theme, reduced) => {
+    const wasReduced = reducedEffects;
+    reducedEffects = reduced;
+    if (reduced !== wasReduced) {
+      currentMap.setMaxPitch(reduced ? 0 : 60);
+      if (reduced) currentMap.jumpTo({ pitch: 0, bearing: 0 });
+    }
+    if (theme === currentTheme) return;
+    currentTheme = theme;
+    whenReady(currentMap, () => currentMap.getSource('base').setTiles([baseTile(currentTheme)]));
+  };
 })();
