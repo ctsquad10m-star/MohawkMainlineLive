@@ -223,21 +223,24 @@ html,body { margin:0; width:100%; height:100%; }
 .map-train figure { margin: 0; }
 .map-train img { width: 100%; height: clamp(74px, 14vw, 134px); display: block; object-fit: contain; background: #081523; border-radius: 8px; }
 .map-train figcaption { margin-top: 4px; color: #c3d5e5; font-size: 10px; text-align: center; }
-.map-train h3 { margin-top: 5px; }
+.map-train-heading, .map-train-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.map-train-actions { justify-content: space-between; align-items: start; }
+.map-train-actions button { margin-inline-start: auto; }
 .map-train dl {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
-  gap: 8px;
-  margin: 10px 0;
+  gap: 4px;
+  margin: 6px 0;
   font-size: 12px;
 }
-.map-train dl > div { min-width: 0; padding: 6px 8px; border-radius: 8px; background: #70b8ff0d; }
+.map-train dl > div { min-width: 0; padding: 3px 6px; border-radius: 8px; background: #70b8ff0d; }
 .map-train dt { color: #adc5d8; }
 .map-train dd { margin: 2px 0 0; }
-.map-train-progress { margin: 10px 0; font-size: 12px; }
-.map-train-progress > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; }
-.map-train-progress progress { display: block; width: 100%; height: 10px; margin: 6px 0; accent-color: #65bcff; }
+.map-train-progress { margin: 6px 0; font-size: 12px; }
+.map-train-progress > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.map-train-progress > div strong:last-child { margin-inline-start: auto; }
+.map-train-progress progress { display: block; width: 100%; height: 8px; margin: 3px 0; accent-color: #65bcff; }
 .map-train-progress small { color: #c3d5e5; font-size: 11px; }
-.map-train details { margin-bottom: 8px; font-size: 12px; }
-.map-train summary { cursor: pointer; padding: 8px 0; }
+.map-train details { min-width: 0; max-width: 100%; font-size: 12px; }
+.map-train summary { cursor: pointer; padding: 0; line-height: 44px; }
 .map-train details ul { padding-left: 16px; margin: 0; }
