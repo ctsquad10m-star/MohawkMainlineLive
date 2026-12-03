@@ -16,6 +16,17 @@ const leaflet = {
   marker: (position, options) => ({ position, options, bindPopup(content) { this.content = content; return this; }, addTo(layer) { layer.markers.push(this); } })
 };
 const corridor = { type: 'FeatureCollection', features: [{ properties: { SUBDIV: 'Test line' }, geometry: { type: 'LineString', coordinates: [[-75.24, 43.1], [-75.22, 43.1]] } }] };
+const publishedCorridors = JSON.parse(fs.readFileSync('frontend/data/heritage-corridors.geojson', 'utf8'));
+const nyswSightings = [
+  { id: 379672, lat: 42.2376, lon: -75.846347, name: 'Utica Main' },
+  { id: 379483, lat: 41.066465, lon: -74.6659, name: 'New Jersey line' },
+  { id: 381612, lat: 41.99863, lon: -75.585518, name: 'Pennsylvania Southern Tier' },
+];
+for (const sighting of nyswSightings) {
+  const segment = publishedCorridors.features.find(feature => feature.properties.FRAARCID === sighting.id);
+  assert.ok(segment, `Published geometry includes ${sighting.name}`);
+  corridor.features.push(segment);
+}
 const heritage = { updated: 'test snapshot', raw: { map: [
   { lat: 43.1, lon: -75.23, name: 'Utica', reports: [{ loco: 'CSXT1', train: null, spottedOn: 1780000000 }, { loco: 'CSXT2', train: 'M001', spottedOn: 1780000000 }] },
   { lat: 40, lon: -80, name: 'Distant', reports: [{ loco: 'OTHER' }] },
@@ -29,6 +40,9 @@ const heritage = { updated: 'test snapshot', raw: { map: [
   { lat: 43.1, lon: -75.23, name: 'Other railroad', reports: [{ loco: 'NYSW1234 - NYSW paint' }] },
   { lat: 43.1, lon: -75.23, name: 'Mixed railroads', reports: [{ loco: 'UP7627' }, { loco: 'CSXT295' }] }
 ] } };
+heritage.raw.map.push(...nyswSightings.map(({ lat, lon, name }) => ({
+  lat, lon, name, reports: [{ loco: 'BNSF4617', train: null, spottedOn: 1780000000 }],
+})));
 const amtrak = { a: [{ trainNum: '48', routeName: 'Lake Shore Limited', lat: 43.1, lon: -75.23, stations: [{ code: 'SYR', name: 'Syracuse', status: 'Departed' }, { code: 'UCA', name: 'Utica', status: 'Enroute', tz: 'America/New_York', schArr: '2026-11-30T10:00:00-05:00', arr: '2026-11-30T10:15:00-05:00' }, { code: 'SDY', name: 'Schenectady', status: 'Enroute', schArr: '2026-11-30T11:00:00-05:00', arr: '2026-11-30T10:55:00-05:00' }, { code: 'X', name: 'Canceled stop', status: 'Canceled' }] }], b: [{ trainNum: '99', lat: 42, lon: -74, stations: [{ code: 'NYP' }] }] };
 const fetch = async url => ({ ok: true, json: async () => url.includes('heritage-corridors') ? corridor : url.includes('heritage_raw') ? heritage : url.includes('amtraker') ? amtrak : { type: 'FeatureCollection', features: [] } });
 const window = {};
@@ -60,7 +74,12 @@ setTimeout(() => {
   assert.doesNotMatch(livePopup, /Canceled stop/);
   assert.match(layers[1].markers[0].content, /Heritage|sightings/);
   assert.doesNotMatch(layers[1].markers[0].content, /Route progress|Upcoming stops/);
-  assert.equal(layers[1].markers.length, 10, 'only nearby sightings are shown');
+  assert.equal(layers[1].markers.length, 13, 'only nearby sightings are shown');
+  for (const marker of layers[1].markers.slice(-3)) {
+    assert.match(marker.content, /Near NYS&amp;W/);
+    assert.match(marker.content, /BNSF4617/);
+    assert.match(marker.content, /Not reported/);
+  }
   assert.match(layers[1].markers[0].content, /CSXT1/);
   assert.match(layers[1].markers[0].content, /CSXT2/);
   assert.match(layers[1].markers[0].content, /Not reported/);
@@ -81,13 +100,13 @@ setTimeout(() => {
   for (const name of ['up', 'cn', 'bnsf', 'csx', 'default']) {
     assert.ok(fs.existsSync(`frontend/images/heritage-${name}.png`), `${name} image is present`);
   }
-  assert.equal(layers[2].markers.length, 11, 'both sources contribute to the visible marker group');
+  assert.equal(layers[2].markers.length, 14, 'both sources contribute to the visible marker group');
   elements.toggleHeritage.checked = false;
   elements.toggleHeritage.change();
   assert.equal(layers[2].markers.length, 1, 'disabling Heritage removes its markers');
   elements.toggleHeritage.checked = true;
   elements.toggleHeritage.change();
-  assert.equal(layers[2].markers.length, 11, 're-enabling Heritage restores its markers');
+  assert.equal(layers[2].markers.length, 14, 're-enabling Heritage restores its markers');
   assert.match(layers[0].markers[0].options.icon.html, /previousElementSibling\.style\.visibility='hidden'/, 'image hides its placeholder when loaded');
   console.log('Map data filtering and grouped sightings passed.');
 }, 50);
