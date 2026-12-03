@@ -31,7 +31,20 @@ const heritage = { updated: 'test snapshot', raw: { map: [
 ] } };
 const amtrak = { a: [{ trainNum: '48', routeName: 'Lake Shore Limited', lat: 43.1, lon: -75.23, stations: [{ code: 'SYR', name: 'Syracuse', status: 'Departed' }, { code: 'UCA', name: 'Utica', status: 'Enroute', tz: 'America/New_York', schArr: '2026-11-30T10:00:00-05:00', arr: '2026-11-30T10:15:00-05:00' }, { code: 'SDY', name: 'Schenectady', status: 'Enroute', schArr: '2026-11-30T11:00:00-05:00', arr: '2026-11-30T10:55:00-05:00' }, { code: 'X', name: 'Canceled stop', status: 'Canceled' }] }], b: [{ trainNum: '99', lat: 42, lon: -74, stations: [{ code: 'NYP' }] }] };
 const fetch = async url => ({ ok: true, json: async () => url.includes('heritage-corridors') ? corridor : url.includes('heritage_raw') ? heritage : url.includes('amtraker') ? amtrak : { type: 'FeatureCollection', features: [] } });
-const context = { L: leaflet, document: { getElementById: id => elements[id] }, fetch, console, setInterval() {}, Date, Math };
+const window = {};
+const context = {
+  L: leaflet,
+  document: { getElementById: id => elements[id], addEventListener() {} },
+  location: { origin: 'https://example.test' },
+  window,
+  parent: window,
+  addEventListener() {},
+  fetch,
+  console,
+  setInterval() {},
+  Date,
+  Math,
+};
 vm.runInNewContext(source, context);
 setTimeout(() => {
   assert.equal(layers[0].markers.length, 1, 'only trains serving Utica are shown');

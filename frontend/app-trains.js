@@ -189,5 +189,9 @@
   byId('trainLogPrevious').addEventListener('click', () => { page--; renderLogPage(); });
   byId('trainLogNext').addEventListener('click', () => { page++; renderLogPage(); });
   refresh.addEventListener('click', checkLog);
-  setInterval(() => { if (activeTab) checkLog(); }, 60000);
+  function refreshVisibleLog() {
+    if (activeTab && !document.hidden && Date.now() - logChecked >= 60000) checkLog();
+  }
+  setInterval(refreshVisibleLog, 60000);
+  document.addEventListener('visibilitychange', refreshVisibleLog);
 })();

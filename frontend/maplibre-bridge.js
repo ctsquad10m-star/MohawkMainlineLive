@@ -34,6 +34,11 @@
     }
     clearLayers() { super.clearLayers(); this.openGroup = null; this.render(); }
     addLayer(marker) { super.addLayer(marker); this.render(); }
+    replaceLayers(markers) {
+      this.markers = markers;
+      this.openGroup = null;
+      this.render();
+    }
     focusMarker(item) {
       whenReady(this.map, () => {
         if (!this.markers.includes(item)) return;

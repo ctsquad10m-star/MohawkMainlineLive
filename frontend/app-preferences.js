@@ -1,7 +1,11 @@
 (() => {
   'use strict';
 
-  const defaults = { theme: 'dark', accent: '#65bcff', snow: false, reduced: false, alerts: false };
+  const defaults = { theme: 'dark', accent: '#65bcff', snow: true, reduced: false, alerts: true };
+  const updateVisibility = () => document.documentElement.toggleAttribute('data-page-hidden', document.hidden);
+  document.addEventListener('visibilitychange', updateVisibility);
+  updateVisibility();
+
   const storageKey = 'mohawk-app-preferences-v1';
   const root = document.documentElement;
   const form = document.getElementById('appPreferences');
@@ -23,7 +27,9 @@
       return {
         theme: ['dark', 'light', 'system'].includes(saved.theme) ? saved.theme : defaults.theme,
         accent: /^#[0-9a-f]{6}$/i.test(saved.accent) ? saved.accent : defaults.accent,
-        snow: saved.snow === true, reduced: saved.reduced === true, alerts: saved.alerts === true,
+        snow: typeof saved.snow === 'boolean' ? saved.snow : defaults.snow,
+        reduced: saved.reduced === true,
+        alerts: typeof saved.alerts === 'boolean' ? saved.alerts : defaults.alerts,
       };
     } catch {
       status.textContent = 'Saved preferences are unavailable in this browser.';
@@ -47,13 +53,18 @@
     root.toggleAttribute('data-custom-accent', preferences.accent.toLowerCase() !== defaults.accent);
     snow.hidden = !preferences.snow;
     if (preferences.snow && !snow.childElementCount) {
-      for (let i = 0; i < 32; i++) {
+      for (let i = 0; i < 46; i++) {
         const flake = document.createElement('span');
-        flake.style.setProperty('--x', `${(i * 37 + 11) % 100}%`);
-        flake.style.setProperty('--y', `${(i * 29 + 7) % 100}%`);
-        flake.style.setProperty('--size', `${2 + i % 4}px`);
-        flake.style.setProperty('--duration', `${9 + i % 9}s`);
-        flake.style.setProperty('--delay', `-${i * 1.7}s`);
+        const depth = Math.random();
+        const duration = 19 - depth * 10 + Math.random() * 4;
+        flake.style.setProperty('--x', `${Math.random() * 100}%`);
+        flake.style.setProperty('--y', `${Math.random() * 100}%`);
+        flake.style.setProperty('--size', `${1.5 + depth * 4.5}px`);
+        flake.style.setProperty('--opacity', 0.35 + depth * 0.45);
+        flake.style.setProperty('--duration', `${duration}s`);
+        flake.style.setProperty('--delay', `-${Math.random() * duration}s`);
+        flake.style.setProperty('--drift', `${(5 + Math.random() * 22) * (i % 2 ? 1 : -1)}px`);
+        flake.style.setProperty('--sway', `${2.5 + Math.random() * 4}s`);
         snow.append(flake);
       }
     }

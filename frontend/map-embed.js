@@ -39,9 +39,15 @@
   });
   const markerGroups = (L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: 40, showCoverageOnHover: false, spiderfyOnMaxZoom: true, spiderfyDistanceMultiplier: 1.5, removeOutsideVisibleBounds: false }) : L.layerGroup()).addTo(map);
   function updateMarkerGroups() {
-    markerGroups.clearLayers();
-    if (document.getElementById("toggleAmtrak").checked) amtrakLayer.eachLayer(marker => markerGroups.addLayer(marker));
-    if (document.getElementById("toggleHeritage").checked) heritageLayer.eachLayer(marker => markerGroups.addLayer(marker));
+    const markers = [];
+    if (document.getElementById("toggleAmtrak").checked) amtrakLayer.eachLayer(marker => markers.push(marker));
+    if (document.getElementById("toggleHeritage").checked) heritageLayer.eachLayer(marker => markers.push(marker));
+    if (markerGroups.replaceLayers) {
+      markerGroups.replaceLayers(markers);
+    } else {
+      markerGroups.clearLayers();
+      markers.forEach(marker => markerGroups.addLayer(marker));
+    }
   }
   let routeBounds;
   let networkBounds;
@@ -286,19 +292,43 @@
   document.getElementById("resetView").addEventListener("click", () => window.resetMapView());
   document.getElementById("tiltView").addEventListener("click", () => window.tiltMapView());
   document.getElementById("toggleAmtrak").addEventListener("change", updateMarkerGroups);
-  setInterval(() => document.querySelectorAll("[data-utica-arrival]").forEach(element => {
-    element.textContent = arrivalCountdown(Number(element.dataset.uticaArrival));
-  }), 30_000);
+  function updateCountdowns() {
+    if (document.hidden) return;
+    document.querySelectorAll("[data-utica-arrival]").forEach(element => {
+      element.textContent = arrivalCountdown(Number(element.dataset.uticaArrival));
+    });
+  }
+  setInterval(updateCountdowns, 30_000);
   document.getElementById("toggleHeritage").addEventListener("change", updateMarkerGroups);
   document.getElementById("fitRoute").addEventListener("click", () => routeBounds?.isValid() && map.fitBounds(routeBounds, { padding: [28, 28] }));
   document.getElementById("fitNetwork").addEventListener("click", () => networkBounds?.isValid() && map.fitBounds(networkBounds, { padding: [28, 28] }));
 
-  Promise.all([loadRoute(), loadCorridors()]).then(refresh).catch(error => {
-    console.error(error);
-    document.getElementById("mapStatus").textContent = "Live data is temporarily unavailable. Retrying automatically.";
-    directoryStatus = "Map data is temporarily unavailable.";
-    sendTrainDirectory();
-  });
+  let lastRefresh = -Infinity;
+  let refreshing = false;
+  async function refreshWhenVisible() {
+    if (document.hidden || refreshing || Date.now() - lastRefresh < REFRESH_MS) return;
+    refreshing = true;
+    lastRefresh = Date.now();
+    try {
+      await Promise.all([
+        routeBounds || loadRoute(),
+        networkBounds || loadCorridors(),
+      ]);
+      await refresh();
+    } catch (error) {
+      console.error(error);
+      document.getElementById("mapStatus").textContent = "Live data is temporarily unavailable. Retrying automatically.";
+      directoryStatus = "Map data is temporarily unavailable.";
+      sendTrainDirectory();
+    } finally {
+      refreshing = false;
+    }
+  }
+  refreshWhenVisible();
   if (parent !== window) parent.postMessage({ type: "mohawk-map-ready" }, parentOrigin);
-  setInterval(() => (corridorSegments.length ? refresh() : Promise.all([loadRoute(), loadCorridors()]).then(refresh)).catch(error => { console.error(error); document.getElementById("mapStatus").textContent = "Refresh failed; retrying automatically."; }), REFRESH_MS);
+  setInterval(refreshWhenVisible, REFRESH_MS);
+  document.addEventListener("visibilitychange", () => {
+    updateCountdowns();
+    refreshWhenVisible();
+  });
 })();

@@ -126,14 +126,23 @@
   top: -8px;
   width: var(--size);
   height: var(--size);
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 4px #72b8e0;
-  opacity: .7;
+  opacity: var(--opacity);
   animation: winter-fall var(--duration) var(--delay) linear infinite;
 }
-@keyframes winter-fall { to { transform: translate(28px, calc(100dvh + 16px)); } }
+#winterSnow span::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 47% 55% 48% 53%;
+  background: radial-gradient(circle at 43% 40%, #fff 26%, #f6fcff 53%, #b8def380 78%, transparent);
+  box-shadow: 0 0 3px #eaf7ff55;
+  animation: winter-sway var(--sway) var(--delay) ease-in-out infinite alternate;
+}
+@keyframes winter-fall { to { transform: translate(18px, calc(100dvh + 16px)); } }
+@keyframes winter-sway { to { transform: translateX(var(--drift)) rotate(35deg); } }
 [data-reduced-effects] #winterSnow span { top: var(--y); animation: none; }
+[data-reduced-effects] #winterSnow span::before { animation: none; }
 [data-reduced-effects] #winterSnow span:nth-child(n+15) { display: none; }
 [data-reduced-effects] .app-shell::before, [data-reduced-effects] .app-shell::after,
 [data-reduced-effects] .camera-live i { animation: none; }
@@ -177,10 +186,51 @@
   border-color: var(--tint-border);
   color: var(--app-copy);
 }
-[data-custom-accent] .app-shell .social-links a:is(.social-youtube, .social-tiktok) {
-  background: var(--app-action);
-  border-color: var(--app-action-border);
-  box-shadow: inset 0 1px #ffffff35;
-}
 [data-custom-accent] .app-shell :is(.brand strong, .eyebrow, .train-tag, .scanner-shortcut > span:first-child) { color: var(--tint-highlight); }
 [data-custom-accent] .app-shell :is(button, a, input, select, summary):focus-visible { outline-color: var(--tint-highlight); }
+
+/* Keep the profile artwork and wordmark legible in every theme. */
+.app-header .brand .brand-mark {
+  display: block;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #ffffff50;
+  box-shadow: none;
+}
+html .app-shell .app-header .brand :is(strong, div span) {
+  color: #fff;
+  font-weight: 800;
+}
+[data-theme="light"] .app-header .brand {
+  padding: 3px 8px 3px 3px;
+  border-radius: 999px;
+  background: #17334e;
+}
+
+.app-shell::before, .app-shell::after { animation: none; }
+.app-panel:not([hidden], .map-panel) > :is(h1, article, section, form, div),
+.heritage-alert:not([hidden]) { animation: panel-enter .2s ease-out both; }
+@keyframes panel-enter { from { opacity: .72; } to { opacity: 1; } }
+
+.app-shell :is(button, summary, .scanner-shortcut) { transition: transform .16s ease, color .16s ease, background-color .16s ease, border-color .16s ease; }
+.app-shell :is(button, summary, .bottom-nav a, .social-links a):active { transform: scale(.97); }
+
+[data-page-hidden] :is(#winterSnow span, .camera-live i),
+[data-page-hidden] #winterSnow span::before { animation-play-state: paused; }
+@media (max-width: 600px), (pointer: coarse) {
+  #winterSnow span:nth-child(n+20) { display: none; }
+  .app-shell :is(.app-header, .bottom-nav, .scanner-card, .camera-card) {
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-panel:not([hidden], .map-panel) > :is(h1, article, section, form, div),
+  .heritage-alert:not([hidden]) { animation: none; }
+  .app-shell :is(button, summary, a, input, select) { transition: none; }
+  .app-shell :is(button, summary, a):active { transform: none; }
+}
+[data-reduced-effects] .app-panel:not([hidden], .map-panel) > :is(h1, article, section, form, div),
+[data-reduced-effects] .heritage-alert:not([hidden]) { animation: none; }
+[data-reduced-effects] .app-shell :is(button, summary, a, input, select) { transition: none; }
+[data-reduced-effects] .app-shell :is(button, summary, a):active { transform: none; }
