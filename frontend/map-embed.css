@@ -212,11 +212,16 @@ html, body { height: 100%; }
   min-height: 34px;
   margin: 2px 0;
   padding: 4px 8px;
-  border: 1px solid #a64aae;
+  border: 1px solid #19844d;
   border-radius: 8px;
-  background: #f7e7fc;
-  color: #401a49;
+  background: #38df83;
+  color: #08291a;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+:is(.train-route-status button, [data-route-choice]):hover { background: #69eca3; }
+:is(.train-route-status button, [data-route-choice]):focus-visible {
+  outline: 2px solid #14673d;
+  outline-offset: 2px;
 }
