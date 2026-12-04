@@ -458,6 +458,7 @@
   refreshWhenVisible();
   if (parent !== window) parent.postMessage({ type: "mohawk-map-ready" }, parentOrigin);
   setInterval(refreshWhenVisible, REFRESH_MS);
+  document.addEventListener("mohawk-train-route-dismissed", () => { routeSelection++; });
   document.addEventListener("visibilitychange", () => {
     updateCountdowns();
     refreshWhenVisible();

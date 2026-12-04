@@ -21,6 +21,31 @@
   let routeEndpoints = [];
   const routeLayer = 'selected-train-route';
   const emptyRoute = { type: 'FeatureCollection', features: [] };
+  const canAnimateRoute = () => !reducedEffects && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function dismissSelectedRoute(map) {
+    document.dispatchEvent(new Event('mohawk-train-route-dismissed'));
+    if (!routeEndpoints.length) return;
+    cancelAnimationFrame(routeFrame);
+    if (!canAnimateRoute()) {
+      drawSelectedRoute(map, null);
+      return;
+    }
+    const start = performance.now();
+    const lineOpacity = map.getPaintProperty(routeLayer, 'line-opacity');
+    const pinOpacity = Number(routeEndpoints[0].getElement().style.opacity || 1);
+    const fade = now => {
+      const remaining = Math.max(0, 1 - (now - start) / 250);
+      if (!remaining) {
+        drawSelectedRoute(map, null);
+        return;
+      }
+      map.setPaintProperty(routeLayer, 'line-opacity', lineOpacity * remaining);
+      routeEndpoints.forEach(marker => { marker.getElement().style.opacity = String(pinOpacity * remaining); });
+      routeFrame = requestAnimationFrame(fade);
+    };
+    routeFrame = requestAnimationFrame(fade);
+  }
 
   function drawSelectedRoute(map, route) {
     cancelAnimationFrame(routeFrame);
@@ -50,7 +75,7 @@
     map.setPaintProperty(routeLayer, 'line-color', color);
     map.setPaintProperty(routeLayer, 'line-dasharray', route.approximate ? [2, 2] : null);
     map.setPaintProperty(routeLayer, 'line-opacity', 1);
-    if (!reducedEffects && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (canAnimateRoute()) {
       const start = performance.now();
       const reveal = now => {
         const progress = Math.min(1, (now - start) / 1000);
@@ -138,8 +163,9 @@
       element.innerHTML = item.icon.html;
       const popup = new maplibregl.Popup({ offset: 22, maxWidth: '340px', closeButton: true }).setHTML(item.content);
       if (item.openRoute) popup.on('open', () => {
-        const element = popup.getElement();
-        item.openRoute(element);
+        const content = popup.getElement();
+        content.querySelector('.maplibregl-popup-close-button')?.addEventListener('click', () => dismissSelectedRoute(this.map), { capture: true, once: true });
+        item.openRoute(content);
       });
       const marker = new maplibregl.Marker({ element, offset, anchor: 'center' }).setLngLat(item.lngLat).setPopup(popup).addTo(this.map);
       this.displayed.push(marker);
@@ -150,6 +176,9 @@
     map(id, options) {
       const map = new maplibregl.Map({ container: id, style: { version: 8, sources: { base: { type: 'raster', tiles: [baseTile(currentTheme)], tileSize: 256, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] }, center: [-76.1, 43.1], zoom: 8, pitch: 45, maxZoom: options.maxZoom, attributionControl: false });
       map.bridgeReady = false;
+      map.on('click', event => {
+        if (event.originalEvent?.target === map.getCanvas()) dismissSelectedRoute(map);
+      });
       map.once('load', () => { map.bridgeReady = true; });
       map.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-right');
       const nativeFit = map.fitBounds.bind(map);
