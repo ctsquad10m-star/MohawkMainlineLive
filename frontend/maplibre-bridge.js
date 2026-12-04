@@ -44,7 +44,7 @@
     });
     let shown = false;
     const sync = () => {
-      const visible = map.getZoom() >= 11;
+      const visible = map.getZoom() >= 7;
       if (visible === shown) return;
       shown = visible;
       pins.forEach(pin => { if (visible) pin.addTo(map); else pin.remove(); });
