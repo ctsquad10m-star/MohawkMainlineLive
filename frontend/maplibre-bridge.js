@@ -24,12 +24,13 @@
   let p42Trains = [];
   let selectedP42;
   let p42Layer;
+  let p42Model;
   let p42Request = 0;
   const p42Panel = document.getElementById('p42Preview');
   const p42Status = document.getElementById('p42Status');
 
   function syncP42Markers() {
-    const visibleId = currentMap.getZoom() >= 17 ? selectedP42?.id : undefined;
+    const visibleId = currentMap.getZoom() >= p42Model?.consistMinZoom ? selectedP42?.id : undefined;
     currentMap.getContainer().querySelectorAll('[data-p42-id]').forEach(element => {
       element.classList.toggle('p42-model-active', element.dataset.p42Id === visibleId);
     });
@@ -60,19 +61,22 @@
     p42Panel.hidden = false;
     p42Status.textContent = 'Loading P42 model…';
     try {
-      const { createP42Layer } = await import('./p42-preview.js?v=1');
+      p42Model ??= await import('./p42-preview.js?v=consist');
       if (request !== p42Request) return;
       const latest = p42Trains.find(item => item.id === train.id);
       if (!latest) {
         p42Status.textContent = 'This train no longer has a reported heading.';
         return;
       }
-      p42Layer = createP42Layer(latest);
+      p42Layer = p42Model.createP42Layer(latest);
       currentMap.addLayer(p42Layer);
       selectedP42 = latest;
       syncP42Markers();
-      p42Status.textContent = `Amtrak ${latest.number} · P42 test model`;
-      currentMap.jumpTo({ center: latest.position, bearing: latest.bearing + 145, pitch: 52, zoom: 18.2 });
+      p42Status.textContent = `Amtrak ${latest.number} · Representative P42 and five coaches`;
+      const canvas = currentMap.getCanvas();
+      const size = Math.min(canvas.clientWidth, canvas.clientHeight);
+      const zoom = Math.max(p42Model.consistMinZoom, Math.min(18, 17.35 + Math.log2(size / 700)));
+      currentMap.jumpTo({ center: p42Model.consistViewCenter(latest), bearing: latest.bearing + 125, pitch: 49, zoom });
     } catch (error) {
       console.error(error);
       if (request === p42Request) {
@@ -88,10 +92,10 @@
     const next = trains.find(item => item.id === selectedP42.id);
     if (!next) closeP42();
     else {
-      const following = currentMap.getCenter().distanceTo(selectedP42.position) < 200;
+      const following = currentMap.getCenter().distanceTo(p42Model.consistViewCenter(selectedP42)) < 200;
       selectedP42 = next;
       p42Layer.update(next);
-      if (following) currentMap.setCenter(next.position);
+      if (following) currentMap.setCenter(p42Model.consistViewCenter(next));
     }
   };
   const canAnimateRoute = () => !reducedEffects && !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -234,7 +238,7 @@
       element.type = 'button'; element.className = item.icon.className;
       if (item.previewId) {
         element.dataset.p42Id = item.previewId;
-        element.classList.toggle('p42-model-active', this.map.getZoom() >= 17 && item.previewId === selectedP42?.id);
+        element.classList.toggle('p42-model-active', this.map.getZoom() >= p42Model?.consistMinZoom && item.previewId === selectedP42?.id);
       }
       element.setAttribute('aria-label', item.title); element.title = item.title;
       element.innerHTML = item.icon.html;

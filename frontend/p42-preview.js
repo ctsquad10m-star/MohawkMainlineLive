@@ -1,10 +1,29 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
 
 const layerId = 'amtrak-p42-test';
+export const consistScale = 1.25;
+const coachCount = 5;
+const coachLength = 25.6;
+const coachSpacing = 26.2;
+const firstCoach = -23.75;
+export const consistCenterOffset = (firstCoach - (coachCount - 1) * coachSpacing - coachLength / 2 + 10.68) / 2 * consistScale;
+export const consistMinZoom = 16.5;
+
+export function consistViewCenter(train) {
+  const point = window.maplibregl.MercatorCoordinate.fromLngLat(train.position);
+  const offset = consistCenterOffset * point.meterInMercatorCoordinateUnits();
+  const heading = THREE.MathUtils.degToRad(train.bearing);
+  return new window.maplibregl.MercatorCoordinate(
+    point.x + Math.sin(heading) * offset,
+    point.y - Math.cos(heading) * offset,
+    point.z,
+  ).toLngLat();
+}
 
 function model() {
   // Local metres: +Y points toward the nose, +Z is up.
   const train = new THREE.Group();
+  let vehicle = train;
   const materials = {};
   const paint = (color, metalness = .15) => {
     const key = color + ':' + metalness;
@@ -14,7 +33,7 @@ function model() {
   function mesh(geometry, color, x = 0, y = 0, z = 0) {
     const part = new THREE.Mesh(geometry, paint(color));
     part.position.set(x, y, z);
-    train.add(part);
+    vehicle.add(part);
     return part;
   }
   const box = (w, l, h, x, y, z, color) => mesh(new THREE.BoxGeometry(w, l, h), color, x, y, z);
@@ -26,27 +45,26 @@ function model() {
     return mesh(geometry, color);
   }
   const sections = [
-    { y: -10.35, width: 1.43, roof: 4.27 },
-    { y: -9.75, width: 1.53, roof: 4.42 },
-    { y: 6.65, width: 1.53, roof: 4.42 },
-    { y: 8.55, width: 1.49, roof: 4.20 },
-    { y: 10.18, width: 1.18, roof: 3.05 },
-    { y: 10.68, width: .92, roof: 2.45 },
+    { y: -10.35, width: 1.43, roof: 4.27, stripe: 4.07 },
+    { y: -9.75, width: 1.53, roof: 4.42, stripe: 3.91 },
+    { y: -7.1, width: 1.53, roof: 4.42, stripe: 3.98 },
+    { y: -4.5, width: 1.53, roof: 4.42, stripe: 4.17 },
+    { y: 3.7, width: 1.53, roof: 4.42, stripe: 4.14 },
+    { y: 6.65, width: 1.53, roof: 4.42, stripe: 3.22 },
+    { y: 8.55, width: 1.49, roof: 4.20, stripe: 2.58 },
+    { y: 10.18, width: 1.18, roof: 3.05, stripe: 2.48 },
+    { y: 10.68, width: .92, roof: 2.45, stripe: 2.27 },
   ];
   for (let i = 1; i < sections.length; i++) {
     const a = sections[i - 1], b = sections[i];
     for (const side of [-1, 1]) {
       const x = p => side * p.width;
-      skin([[x(a), a.y, 1.16], [x(b), b.y, 1.16], [x(b), b.y, Math.min(b.roof, 2.58)], [x(a), a.y, Math.min(a.roof, 2.58)]], silver);
-      if (a.roof > 2.58 && b.roof > 2.58) {
-        skin([[x(a), a.y, 2.58], [x(b), b.y, 2.58], [x(b), b.y, b.roof - .18], [x(a), a.y, a.roof - .18]], blue);
-      } else {
-        skin([[x(a), a.y, 2.58], [x(b), b.y, b.roof], [x(a), a.y, a.roof - .18], [x(a), a.y, a.roof - .18]], blue);
-      }
+      skin([[x(a), a.y, 1.16], [x(b), b.y, 1.16], [x(b), b.y, b.stripe], [x(a), a.y, a.stripe]], silver);
+      skin([[x(a), a.y, a.stripe], [x(b), b.y, b.stripe], [x(b), b.y, b.roof - .18], [x(a), a.y, a.roof - .18]], blue);
       skin([[x(a), a.y, 1.28], [x(b), b.y, 1.28], [x(b), b.y, 1.38], [x(a), a.y, 1.38]].map(([x,y,z]) => [x + side * .006,y,z]), red);
       skin([[x(a), a.y, a.roof - .18], [x(b), b.y, b.roof - .18], [side * (b.width - .23), b.y, b.roof], [side * (a.width - .23), a.y, a.roof]], blue);
     }
-    skin([[-a.width + .23, a.y, a.roof], [-b.width + .23, b.y, b.roof], [b.width - .23, b.y, b.roof], [a.width - .23, a.y, a.roof]], i >= 3 ? blue : 0x40515c);
+    skin([[-a.width + .23, a.y, a.roof], [-b.width + .23, b.y, b.roof], [b.width - .23, b.y, b.roof], [a.width - .23, a.y, a.roof]], blue);
   }
   box(1.84, .08, 1.30, 0, 10.67, 1.80, silver);
   box(2.80, .12, 2.65, 0, -10.31, 2.59, silver);
@@ -92,7 +110,15 @@ function model() {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#153d64';
   ctx.font = 'italic bold 70px sans-serif';
-  ctx.fillText('AMTRAK', 25, 76);
+  ctx.fillText('AMTRAK', 25, 56);
+  for (let stripe = 0; stripe < 3; stripe++) {
+    const x = 73 + stripe * 34;
+    ctx.beginPath();
+    ctx.moveTo(x, 90 + stripe * 6);
+    ctx.quadraticCurveTo(x + 95, 62, 302, 61);
+    ctx.quadraticCurveTo(x + 95, 76, x + 22, 102 + stripe * 3);
+    ctx.fill();
+  }
   const logo = new THREE.CanvasTexture(canvas);
   logo.colorSpace = THREE.SRGBColorSpace;
   const logoMaterial = new THREE.MeshBasicMaterial({ map: logo, transparent: true, side: THREE.DoubleSide });
@@ -101,6 +127,79 @@ function model() {
     badge.position.set(side * 1.548, -.4, 2.05);
     badge.rotation.set(Math.PI / 2, 0, side * Math.PI / 2, 'ZYX');
     train.add(badge);
+  }
+
+  const coach = new THREE.Group();
+  vehicle = coach;
+  box(3.10, coachLength, 2.48, 0, 0, 2.43, silver);
+  box(2.68, 24.96, .20, 0, 0, 3.88, silver);
+  for (const side of [-1, 1]) {
+    skin([[side*1.55,-12.8,3.67],[side*1.55,12.8,3.67],[side*1.34,12.48,3.98],[side*1.34,-12.48,3.98]], silver);
+  }
+  box(2.81, 25.1, .35, 0, 0, 1.03, dark);
+  box(1.82, 3.85, .43, 0, -1.2, .78, dark);
+  for (const end of [-1, 1]) {
+    box(1.08, .24, 1.98, 0, end * 12.83, 2.36, dark);
+    box(.55, .09, .73, 0, end * 12.96, 2.76, 0x223c46);
+    box(.26, .38, .19, 0, end * 13.02, .89, dark);
+    box(2.18, 2.8, .45, 0, end * 8.6, .70, dark);
+    for (const axle of [end * 8.6 - .9, end * 8.6 + .9]) {
+      const wheels = mesh(new THREE.CylinderGeometry(.43, .43, 1.89, 16), dark, 0, axle, .43);
+      wheels.rotation.z = Math.PI / 2;
+    }
+  }
+  const sideCanvas = document.createElement('canvas');
+  sideCanvas.width = 1024; sideCanvas.height = 128;
+  const sidePaint = sideCanvas.getContext('2d');
+  const steel = sidePaint.createLinearGradient(0, 0, 0, 128);
+  steel.addColorStop(0, '#aebdc8');
+  steel.addColorStop(.22, '#eef4f8');
+  steel.addColorStop(1, '#9faeb9');
+  sidePaint.fillStyle = steel;
+  sidePaint.fillRect(0, 0, 1024, 128);
+  for (let y = 8; y < 126; y += 5) {
+    sidePaint.fillStyle = '#71859364';
+    sidePaint.fillRect(0, y, 1024, 1);
+  }
+  sidePaint.fillStyle = '#173b59';
+  sidePaint.fillRect(34, 37, 956, 33);
+  sidePaint.fillStyle = '#ad343e';
+  sidePaint.fillRect(34, 35, 956, 2);
+  sidePaint.fillRect(0, 118, 1024, 2);
+  for (let i = 0; i < 10; i++) {
+    const x = 116 + i * 74 + (i >= 5 ? 14 : 0);
+    sidePaint.fillStyle = '#0e1d25';
+    sidePaint.fillRect(x, 40, 63, 24);
+    sidePaint.fillStyle = '#517183';
+    sidePaint.fillRect(x + 3, 42, 57, 18);
+    sidePaint.fillStyle = '#a6c6cc';
+    sidePaint.fillRect(x + 4, 43, 55, 3);
+    sidePaint.fillStyle = '#15242d';
+    sidePaint.fillRect(x + 31, 41, 2, 22);
+  }
+  for (const x of [14, 978]) {
+    sidePaint.strokeStyle = '#657482';
+    sidePaint.strokeRect(x, 12, 31, 102);
+    sidePaint.fillStyle = '#304e5d';
+    sidePaint.fillRect(x + 6, 37, 19, 25);
+  }
+  sidePaint.fillStyle = '#f3f7f9';
+  sidePaint.font = 'italic bold 14px sans-serif';
+  sidePaint.fillText('AMTRAK', 873, 59);
+  const coachTexture = new THREE.CanvasTexture(sideCanvas);
+  coachTexture.colorSpace = THREE.SRGBColorSpace;
+  coachTexture.anisotropy = 4;
+  const coachMaterial = new THREE.MeshStandardMaterial({ map: coachTexture, roughness: .48, metalness: .12, side: THREE.DoubleSide });
+  for (const side of [-1, 1]) {
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(coachLength, 2.48), coachMaterial);
+    panel.position.set(side * 1.557, 0, 2.43);
+    panel.rotation.set(Math.PI / 2, 0, side * Math.PI / 2, 'ZYX');
+    coach.add(panel);
+  }
+  for (let i = 0; i < coachCount; i++) {
+    const car = coach.clone();
+    car.position.y = firstCoach - i * coachSpacing;
+    train.add(car);
   }
   return train;
 }
@@ -128,9 +227,9 @@ export function createP42Layer(initialTrain) {
       renderer.autoClear = false;
     },
     render(gl, args) {
-      if (map.getZoom() < 17) return;
+      if (map.getZoom() < consistMinZoom) return;
       const point = window.maplibregl.MercatorCoordinate.fromLngLat(train.position);
-      const units = point.meterInMercatorCoordinateUnits();
+      const units = point.meterInMercatorCoordinateUnits() * consistScale;
       camera.projectionMatrix.fromArray(args.defaultProjectionData.mainMatrix);
       transform.makeTranslation(translation.set(point.x, point.y, point.z));
       transform.scale(scale.set(units, -units, units));

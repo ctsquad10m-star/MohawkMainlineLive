@@ -61,7 +61,6 @@ const context = {
   L: leaflet,
   document: { getElementById: id => elements[id], addEventListener() {} },
   location: { origin: 'https://example.test' },
-  URLSearchParams,
   window,
   parent: window,
   addEventListener() {},
