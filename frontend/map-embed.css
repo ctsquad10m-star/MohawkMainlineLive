@@ -83,7 +83,7 @@ a { color: #83d4ff; }
   padding: 0;
   border: 0;
   background: transparent;
-  color: #e2fbff;
+  color: #fff;
   cursor: pointer;
 }
 .map-camera-pin svg {
@@ -91,16 +91,13 @@ a { color: #83d4ff; }
   width: 31px;
   height: 31px;
   padding: 5px;
-  border: 1px solid #7ce0ef;
+  border: 1px solid #a6d4ff;
   border-radius: 50%;
-  background: #12465a;
+  background: #1261c9;
   box-shadow: 0 1px 6px #000b;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linejoin: round;
+  fill: currentColor;
 }
-.map-camera-pin:is(:hover, :focus-visible) svg { background: #1a6e83; }
+.map-camera-pin:is(:hover, :focus-visible) svg { background: #084ca9; }
 .maplibregl-popup-content { color: #1c3041; max-height: 260px; overflow-y: auto; min-width: 265px; padding: 14px 20px 14px 14px; }
 .maplibregl-popup-close-button { color: #263a49; font-size: 20px; }
 @media (max-width: 500px) { .map-header { flex-direction: row; flex-wrap: wrap; gap: 7px; padding: 8px; } }

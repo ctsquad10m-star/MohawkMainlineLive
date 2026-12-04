@@ -323,8 +323,11 @@
   }
 
   function drawAmtrak(data) {
-    amtrakLayer.clearLayers();
+    if (!data || typeof data !== "object" || Array.isArray(data) || !Object.values(data).every(Array.isArray)) {
+      throw new Error("Amtrak feed returned an invalid train directory");
+    }
     const trains = Object.values(data).flat().filter(train => train && Array.isArray(train.stations) && train.stations.some(station => station?.code === "UCA") && Number.isFinite(train.lat) && Number.isFinite(train.lon));
+    amtrakLayer.clearLayers();
     const entries = [];
     const previews = [];
     for (const train of trains) {
@@ -426,10 +429,11 @@
     if (!corridorSegments.length) throw new Error("Corridor geometry has not loaded");
 
     const [amtrak, heritage] = await Promise.allSettled([fetchJson("https://api.amtraker.com/v3/trains"), fetchJson("data/heritage_raw.json")]);
-    let amtrakMessage = "Amtrak unavailable", heritageMessage = "Heritage feed unavailable";
+    let amtrakMessage = "Amtrak feed offline · retrying", heritageMessage = "Heritage feed unavailable";
     if (amtrak.status === "fulfilled") {
       try { drawAmtrak(amtrak.value); amtrakMessage = ""; } catch (error) { console.error(error); }
     } else console.error(amtrak.reason);
+    if (amtrakMessage && trainDirectory.amtrak.length) amtrakMessage = "Amtrak feed offline · showing last positions";
     if (heritage.status === "fulfilled") {
       try {
         drawHeritage(heritage.value); heritageMessage = ""; heritageReady = true;
