@@ -346,7 +346,7 @@
       entries.push({
         id,
         marker, title: `Amtrak ${train.trainNum}`, subtitle: train.routeName || "Live Amtrak",
-        kind: "Live Amtrak", image: amtrakImage(false),
+        kind: "Live Amtrak", railroad: "AMTRAK", image: amtrakImage(false),
         details: [["Timing", timing.label], ["Next stop", next?.name || next?.code], ["Utica status", utica?.status],
           ["Estimated Utica arrival", Number.isFinite(uticaArrival) ? stopTime(uticaArrival, utica.tz) : null],
           ["Position updated", Number.isFinite(Date.parse(train.lastValTS)) ? new Date(train.lastValTS).toLocaleString() : null]],
@@ -409,7 +409,7 @@
         entries.push({
           id: JSON.stringify(["heritage", report.id ?? [location.lat, location.lon, report.loco, report.spottedOn, index]]),
           marker, title: report.loco || "Locomotive not reported", subtitle: location.name || corridor,
-          kind: "Heritage Units sighting", image: reportImage(report),
+          kind: "Heritage Units sighting", railroad: railroadFor(report), image: reportImage(report),
           details: [["Train symbol", report.train], ["Direction", report.direction], ["Nearby corridor", corridor],
             ["Reported", report.spottedOn && Number.isFinite(+time) ? time.toLocaleString() : null]],
         });

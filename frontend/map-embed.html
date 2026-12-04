@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>UCA TRACKR</title>
-  <link rel="stylesheet" href="app-shell.css?v=uca-trackr">
+  <link rel="stylesheet" href="app-shell.css?v=train-search">
   <link rel="stylesheet" href="app-preferences.css?v=uca-trackr">
 </head>
 <body>
@@ -61,7 +61,7 @@
           </div>
         </article>
       </section>
-      <section id="panel-map" class="app-panel map-panel" aria-label="Live train map"><iframe id="mapFrame" src="map-view.html?v=mobile-compact" title="Mohawk Mainline live train map" allow="fullscreen" loading="eager"></iframe></section>
+      <section id="panel-map" class="app-panel map-panel" aria-label="Live train map"><iframe id="mapFrame" src="map-view.html?v=train-search" title="Mohawk Mainline live train map" allow="fullscreen" loading="eager"></iframe></section>
       <section id="panel-trains" class="app-panel trains-panel" aria-labelledby="title-trains" hidden>
         <h1 id="title-trains">Trains</h1>
         <article class="trains-card" aria-labelledby="title-train-log">
@@ -83,6 +83,10 @@
         </article>
         <article class="trains-card" aria-labelledby="title-map-trains">
           <header><h2 id="title-map-trains">Trains on the map</h2></header>
+          <label class="map-train-search" for="mapTrainSearch">Search trains
+            <input id="mapTrainSearch" type="search" placeholder="Train number, symbol, locomotive, or railroad" aria-controls="mapTrainList" autocomplete="off">
+          </label>
+          <p id="mapTrainSearchStatus" role="status" hidden></p>
           <p>Images are representative and do not show the actual locomotives.</p>
           <p id="mapTrainListStatus" role="status">Waiting for map data…</p>
           <div id="mapTrainList" class="map-train-list"></div>
@@ -136,7 +140,7 @@
     </nav>
   </div>
   <script src="app-cameras.js?v=20261201-camera-arrows"></script>
-  <script src="app-trains.js?v=uca-trackr"></script>
+  <script src="app-trains.js?v=train-search"></script>
   <script src="app-preferences.js?v=uca-trackr"></script>
   <script src="app-shell.js?v=20261201-cameras"></script>
 </body>

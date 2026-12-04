@@ -219,6 +219,22 @@ html,body { margin:0; width:100%; height:100%; }
 .train-pagination { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; }
 .train-pagination[hidden] { display: none; }
 .map-train-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 10px; }
+.map-train-search { display: grid; gap: 5px; max-width: 480px; margin: 9px 0; font-size: 13px; font-weight: 700; }
+.map-train-search input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--app-action-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+  color: var(--app-copy);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+}
+.map-train-search input::placeholder { color: var(--app-muted); }
+.map-train-search input:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 .map-train { display: grid; grid-template-columns: minmax(66px, 25%) minmax(0, 1fr); gap: 10px; overflow-wrap: anywhere; }
 .map-train figure { margin: 0; }
 .map-train img { width: 100%; height: clamp(74px, 14vw, 134px); display: block; object-fit: contain; background: #081523; border-radius: 8px; }

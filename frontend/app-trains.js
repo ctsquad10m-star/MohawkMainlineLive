@@ -142,6 +142,37 @@
     byId('mapTrainListStatus').textContent = status || (trains.length
       ? `${trains.length} live trains and sightings on the map`
       : 'No trains or sightings are currently available on the map.');
+    renderMapTrainResults();
+  }
+
+  const trainSearch = byId('mapTrainSearch');
+  const searchStatus = byId('mapTrainSearchStatus');
+  const railroadNames = new Map(Object.entries({
+    NYSW: 'New York Susquehanna and Western',
+    NS: 'Norfolk Southern',
+    CSX: 'CSXT CSX Transportation',
+    BNSF: 'Burlington Northern Santa Fe',
+    CN: 'Canadian National',
+    CPKC: 'Canadian Pacific Kansas City',
+    UP: 'Union Pacific',
+    MHWA: 'Mohawk Adirondack and Northern',
+    AMTRAK: 'Amtrak AMTK',
+  }));
+  const normalizeSearch = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  let mapTrains = [];
+
+  function renderMapTrainResults() {
+    const query = normalizeSearch(trainSearch.value);
+    const terms = query.split(' ');
+    const trains = query ? mapTrains.filter(train => {
+      const fields = [train.title, train.subtitle, train.kind, train.railroad, railroadNames.get(train.railroad),
+        train.details.find(([label]) => label === 'Train symbol')?.[1]].map(normalizeSearch);
+      return terms.every(term => fields.some(field => field.includes(term) || field.replaceAll(' ', '').includes(term)));
+    }) : mapTrains;
+    searchStatus.hidden = !query;
+    searchStatus.textContent = query ? (trains.length
+      ? `${trains.length} of ${mapTrains.length} trains and sightings match`
+      : 'No trains or sightings match your search.') : '';
     const list = byId('mapTrainList');
     const focusedTrain = document.activeElement?.dataset.trainId;
     const expanded = new Set([...list.querySelectorAll('details[open]')].map(details => details.dataset.trainId));
@@ -165,8 +196,10 @@
   addEventListener('message', event => {
     if (event.source !== frame.contentWindow || event.origin !== location.origin) return;
     if (event.data?.type !== 'mohawk-train-directory' || !Array.isArray(event.data.trains)) return;
-    renderMapTrains(event.data.trains, event.data.status);
+    mapTrains = event.data.trains;
+    renderMapTrains(mapTrains, event.data.status);
   });
+  trainSearch.addEventListener('input', renderMapTrainResults);
   byId('mapTrainList').addEventListener('click', event => {
     const button = event.target.closest('button[data-train-id]');
     if (!button) return;
