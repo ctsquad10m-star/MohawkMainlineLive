@@ -43,6 +43,17 @@ const heritage = { updated: 'test snapshot', raw: { map: [
 heritage.raw.map.push(...nyswSightings.map(({ lat, lon, name }) => ({
   lat, lon, name, reports: [{ loco: 'BNSF4617', train: null, spottedOn: 1780000000 }],
 })));
+const artworkCases = [
+  ['NYS&W 3010', 'nysw.webp'],
+  ['NS 9999', 'ns.webp'],
+  ['MHWA 2026 - America250', 'mhwa-america250.webp'],
+  ['MHWA250', 'mhwa-america250.webp'],
+  ['MHWA #2455 - BC Rail Heritage', 'mhwa-2455.webp'],
+  ['MHWA 24550', 'default.png'],
+];
+heritage.raw.map.push(...artworkCases.map(([loco]) => ({
+  lat: 43.1, lon: -75.23, name: 'Utica', reports: [{ loco }],
+})));
 const amtrak = { a: [{ trainNum: '48', routeName: 'Lake Shore Limited', lat: 43.1, lon: -75.23, stations: [{ code: 'SYR', name: 'Syracuse', status: 'Departed' }, { code: 'UCA', name: 'Utica', status: 'Enroute', tz: 'America/New_York', schArr: '2026-11-30T10:00:00-05:00', arr: '2026-11-30T10:15:00-05:00' }, { code: 'SDY', name: 'Schenectady', status: 'Enroute', schArr: '2026-11-30T11:00:00-05:00', arr: '2026-11-30T10:55:00-05:00' }, { code: 'X', name: 'Canceled stop', status: 'Canceled' }] }], b: [{ trainNum: '99', lat: 42, lon: -74, stations: [{ code: 'NYP' }] }] };
 const fetch = async url => ({ ok: true, json: async () => url.includes('heritage-corridors') ? corridor : url.includes('heritage_raw') ? heritage : url.includes('amtraker') ? amtrak : { type: 'FeatureCollection', features: [] } });
 const window = {};
@@ -74,8 +85,8 @@ setTimeout(() => {
   assert.doesNotMatch(livePopup, /Canceled stop/);
   assert.match(layers[1].markers[0].content, /Heritage|sightings/);
   assert.doesNotMatch(layers[1].markers[0].content, /Route progress|Upcoming stops/);
-  assert.equal(layers[1].markers.length, 13, 'only nearby sightings are shown');
-  for (const marker of layers[1].markers.slice(-3)) {
+  assert.equal(layers[1].markers.length, 13 + artworkCases.length, 'only nearby sightings are shown');
+  for (const marker of layers[1].markers.slice(10, 13)) {
     assert.match(marker.content, /Near NYS&amp;W/);
     assert.match(marker.content, /BNSF4617/);
     assert.match(marker.content, /Not reported/);
@@ -94,19 +105,27 @@ setTimeout(() => {
   assert.match(layers[1].markers[4].content, /amtrak-standard-front-102\.png/);
   assert.match(layers[1].markers[4].options.icon.className, /railroad-mixed/);
   assert.match(layers[1].markers[4].options.icon.html, /heritage-default\.png/);
-  for (const [index, name] of [[5, 'up'], [6, 'cn'], [7, 'bnsf'], [8, 'default'], [9, 'default']]) {
+  for (const [index, name] of [[5, 'up'], [6, 'cn'], [7, 'bnsf'], [9, 'default']]) {
     assert.match(layers[1].markers[index].options.icon.html, new RegExp(`heritage-${name}\\.png`));
   }
   for (const name of ['up', 'cn', 'bnsf', 'csx', 'default']) {
     assert.ok(fs.existsSync(`frontend/images/heritage-${name}.png`), `${name} image is present`);
   }
-  assert.equal(layers[2].markers.length, 14, 'both sources contribute to the visible marker group');
+  assert.ok(layers[1].markers[8].options.icon.html.includes('heritage-nysw.webp'));
+  artworkCases.forEach(([, filename], index) => {
+    const marker = layers[1].markers[13 + index];
+    const asset = `images/heritage-${filename}`;
+    assert.ok(fs.existsSync(`frontend/${asset}`));
+    assert.ok(marker.options.icon.html.includes(asset));
+    if (filename !== 'default.png') assert.ok(marker.content.includes(asset));
+  });
+  assert.equal(layers[2].markers.length, 14 + artworkCases.length, 'both sources contribute to the visible marker group');
   elements.toggleHeritage.checked = false;
   elements.toggleHeritage.change();
   assert.equal(layers[2].markers.length, 1, 'disabling Heritage removes its markers');
   elements.toggleHeritage.checked = true;
   elements.toggleHeritage.change();
-  assert.equal(layers[2].markers.length, 14, 're-enabling Heritage restores its markers');
+  assert.equal(layers[2].markers.length, 14 + artworkCases.length, 're-enabling Heritage restores its markers');
   assert.match(layers[0].markers[0].options.icon.html, /previousElementSibling\.style\.visibility='hidden'/, 'image hides its placeholder when loaded');
   console.log('Map data filtering and grouped sightings passed.');
 }, 50);

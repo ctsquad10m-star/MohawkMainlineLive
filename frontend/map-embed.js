@@ -66,16 +66,27 @@
   };
   const railroadFor = report => {
     const id = String(report.loco || "").trim().toUpperCase();
-    const match = id.match(/^(CSXT|CSX|BNSF|NYSW|NYS&W|AMTK|AMTRAK|NS|CN|CPKC|CP|UP)(?=\s|\d|$)/);
+    const match = id.match(/^(CSXT|CSX|BNSF|NYSW|NYS&W|AMTK|AMTRAK|MHWA|NS|CN|CPKC|CP|UP)(?=[\s#-]|\d|$)/);
     if (!match) return "OTHER";
     return ({ CSXT: "CSX", "NYS&W": "NYSW", AMTK: "AMTRAK", CP: "CPKC" })[match[1]] || match[1];
   };
   const amtrakPhaseScheme = report => railroadFor(report) === "AMTRAK" && /\bphase[\s-]*(?:iii|ii|3|2)(?![a-z0-9])/i.test(String(report.loco || ""));
   const amtrakImage = specialPhase => specialPhase ? "images/amtrak-phase-front-145.png" : "images/amtrak-standard-front-102.png";
-  const heritageImages = { CSX: "images/heritage-csx.png", BNSF: "images/heritage-bnsf.png", CN: "images/heritage-cn.png", UP: "images/heritage-up.png" };
+  const heritageImages = {
+    CSX: "images/heritage-csx.png", BNSF: "images/heritage-bnsf.png",
+    CN: "images/heritage-cn.png", UP: "images/heritage-up.png",
+    NYSW: "images/heritage-nysw.webp", NS: "images/heritage-ns.webp",
+  };
+  const defaultHeritageImage = "images/heritage-default.png";
   const reportImage = report => {
     const railroad = railroadFor(report);
-    return railroad === "AMTRAK" ? amtrakImage(amtrakPhaseScheme(report)) : heritageImages[railroad] || "images/heritage-default.png";
+    if (railroad === "AMTRAK") return amtrakImage(amtrakPhaseScheme(report));
+    if (railroad === "MHWA") {
+      const unit = String(report.loco).match(/^MHWA[\s#-]*(\d+)(?![a-z0-9])/i)?.[1];
+      if (unit === "2455") return "images/heritage-mhwa-2455.webp";
+      if (unit === "2026" || unit === "250") return "images/heritage-mhwa-america250.webp";
+    }
+    return heritageImages[railroad] || defaultHeritageImage;
   };
   // Original miniature illustrations inspired by common paint schemes; no railroad logos.
   const locomotiveArt = railroad => {
@@ -90,11 +101,8 @@
     const schemeMarks = railroad === "NS" ? `<path d="M31 54h38v5H31zm0 9h38v5H31zm0 9h38v5H31z" fill="#f4f4ef"/>` : railroad === "BNSF" ? `<path d="M30 64 70 57v6L30 70z" fill="#f1ce55"/><path d="M30 72 70 65v4L30 76z" fill="#20342c"/>` : railroad === "NYSW" ? `<path d="M31 57h38v6H31zm0 13h38v5H31z" fill="#24292e"/>` : `<path d="M31 65h38v5H31z" fill="${stripe}"/>`;
     return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 88V39L20 23 28 14H72L80 23 86 39V88L76 96H24Z" fill="${cab}" stroke="#f4f7f8" stroke-width="2.5"/><path d="M25 28 31 21H46V38H24ZM54 21H69L75 28 76 38H54Z" fill="#b9d7df" stroke="#e7f0f2" stroke-width="1.7"/><path d="M19 39H81L78 47H22Z" fill="#18212a"/><rect x="24" y="40" width="16" height="5" rx="1" fill="#f3f1d8"/><rect x="60" y="40" width="16" height="5" rx="1" fill="#f3f1d8"/><rect x="46" y="41" width="8" height="6" rx="2" fill="#fff2b4"/><path d="M31 49H69V79H31Z" fill="${nose}" stroke="#e4e9e9" stroke-width="1.4"/>${schemeMarks}<path d="M16 46v34m68-34v34M16 50h11v31M84 50H73v31M16 69h11m46 0h11" fill="none" stroke="#f7f7ed" stroke-width="2"/><circle cx="36" cy="80" r="3.8" fill="#fff3b6" stroke="#efeff0"/><circle cx="64" cy="80" r="3.8" fill="#fff3b6" stroke="#efeff0"/><path d="M16 84H84L75 94H25Z" fill="#252f39" stroke="#f1f4f4" stroke-width="2"/><path d="M41 83h18l-1.5 10h-15Z" fill="#161c21" stroke="#e8eeee" stroke-width="1.8"/><path d="M30 16l2-4h5m33 4-2-4h-5" fill="none" stroke="#e9eeee" stroke-width="2"/></svg>`;
   };
-  const markerIcon = (railroad, label, source, specialPhase = false) => {
+  const markerIcon = (railroad, label, source, imagePath = amtrakImage(false)) => {
     const colorClass = ({ AMTRAK: "amtrak", CSX: "csx", BNSF: "bnsf", NYSW: "nysw", NS: "ns", CN: "cn", CPKC: "cpkc", UP: "up", MIXED: "mixed" })[railroad] || "other";
-    const imagePath = railroad === "AMTRAK"
-      ? amtrakImage(specialPhase)
-      : source === "heritage" ? (heritageImages[railroad] || "images/heritage-default.png") : null;
     const art = locomotiveArt(railroad) + (imagePath ? `<img src="${imagePath}" alt="" onload="this.previousElementSibling.style.visibility='hidden'" onerror="this.hidden=true">` : "");
     return L.divIcon({
       className: `train-icon railroad-${colorClass} source-${source}`,
@@ -242,15 +250,16 @@
         const loco = report.loco || "Locomotive not reported";
         const direction = String(report.direction || "Unknown");
         const time = report.spottedOn ? new Date(Number(report.spottedOn) * 1000) : null;
-        const image = railroadFor(report) === "AMTRAK" ? `<img class="report-locomotive-image" src="${amtrakImage(amtrakPhaseScheme(report))}" alt="" loading="lazy">` : "";
+        const path = reportImage(report);
+        const image = path === defaultHeritageImage ? "" : `<img class="report-locomotive-image" src="${path}" alt="" loading="lazy">`;
         return image + popup(loco, [["Train", report.train || "Not reported"], ["Direction", direction], ["Reported", time && !Number.isNaN(time.valueOf()) ? time.toLocaleString() : "Not reported"]], "");
       });
       const railroads = [...new Set(reports.map(railroadFor))];
-      const phases = reports.map(amtrakPhaseScheme);
-      const mixedSchemes = railroads.length === 1 && railroads[0] === "AMTRAK" && phases.some(Boolean) && !phases.every(Boolean);
-      const railroad = railroads.length === 1 && !mixedSchemes ? railroads[0] : "MIXED";
+      const images = new Set(reports.map(reportImage));
+      const railroad = railroads.length === 1 && images.size === 1 ? railroads[0] : "MIXED";
+      const image = railroad === "MIXED" ? defaultHeritageImage : images.values().next().value;
       const label = reports.length === 1 ? (reports[0].train || String(reports[0].loco || "REPORT").split(" - ")[0]) : `${reports.length} REPORTS`;
-      const marker = L.marker([location.lat, location.lon], { icon: markerIcon(railroad, label, "heritage", railroad === "AMTRAK" && phases.every(Boolean)), keyboard: true, title: `${reports.length} Heritage Units reports at ${location.name}` })
+      const marker = L.marker([location.lat, location.lon], { icon: markerIcon(railroad, label, "heritage", image), keyboard: true, title: `${reports.length} Heritage Units reports at ${location.name}` })
         .bindPopup(`<div><strong>${escapeHtml(location.name)}</strong><p>Near ${escapeHtml(corridor)} · ${reports.length} report(s)</p>${cards.join("<hr>")}<p class="popup-note">Marker images are representative; numbers shown on them may differ from the report. Within approximately one mile of a selected rail segment. The actual track is not verified; these are sightings, not live positions.</p></div>`, { maxHeight: 300 })
         .addTo(heritageLayer);
       reports.forEach((report, index) => {
