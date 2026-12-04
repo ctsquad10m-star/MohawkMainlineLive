@@ -247,7 +247,7 @@
     return coordinates;
   }
 
-  async function showRoute(status, loadRoute) {
+  async function showRoute(status, loadRoute, markerId) {
     const selection = ++routeSelection;
     window.showSelectedTrainRoute?.(null);
     status.textContent = loadRoute ? "Loading route…" : "";
@@ -272,7 +272,7 @@
       const fit = document.createElement("button");
       fit.type = "button";
       fit.textContent = "Fit route";
-      fit.onclick = () => window.fitSelectedTrainRoute?.(route.coordinates);
+      fit.onclick = () => window.fitSelectedTrainRoute?.(route.coordinates, markerId);
       status.append(" ", fit);
     } catch {
       if (selection === routeSelection) status.textContent = "Route data is temporarily unavailable.";
@@ -338,8 +338,9 @@
         .addTo(amtrakLayer);
       const { next, timing, utica, uticaArrival, upcoming, completed, activeStops } = amtrakDetails(train);
       if (preview) marker.previewId = id;
-      marker.openRoute = element => {
-        showRoute(element.querySelector(".train-route-status"), train.trainNum && hasDirection(train.heading) ? () => amtrakRoute(train) : null);
+      marker.routeFocusId = id;
+      marker.openRoute = (element, focused) => {
+        if (!focused) showRoute(element.querySelector(".train-route-status"), train.trainNum && hasDirection(train.heading) ? () => amtrakRoute(train) : null, id);
         element.querySelector(".p42-preview-button")?.addEventListener("click", () => window.previewAmtrakP42?.(preview));
       };
       entries.push({
@@ -386,18 +387,20 @@
       const images = new Set(reports.map(reportImage));
       const railroad = railroads.length === 1 && images.size === 1 ? railroads[0] : "MIXED";
       const image = railroad === "MIXED" ? defaultHeritageImage : images.values().next().value;
+      const markerId = JSON.stringify(["heritage-location", location.lat, location.lon]);
       const label = reports.length === 1 ? (reports[0].train || String(reports[0].loco || "REPORT").split(" - ")[0]) : `${reports.length} REPORTS`;
       const marker = L.marker([location.lat, location.lon], { icon: markerIcon(railroad, label, "heritage", image), keyboard: true, title: `${reports.length} Heritage Units reports at ${location.name}` })
         .bindPopup(`<div><strong>${escapeHtml(location.name)}</strong><p>Near ${escapeHtml(corridor)} · ${reports.length} report(s)</p><p class="train-route-status" aria-live="polite"></p>${cards.join("<hr>")}<p class="popup-note">Marker images are representative; numbers shown on them may differ from the report. Within approximately one mile of a selected rail segment. The actual track is not verified; these are sightings, not live positions.</p></div>`, { maxHeight: 300 })
         .addTo(heritageLayer);
-      marker.openRoute = element => {
+      marker.routeFocusId = markerId;
+      marker.openRoute = (element, focused) => {
         const status = element.querySelector(".train-route-status");
-        showRoute(status, reports.length === 1 && canShowRoute(reports[0]) ? () => heritageRoute(reports[0]) : null);
+        if (!focused) showRoute(status, reports.length === 1 && canShowRoute(reports[0]) ? () => heritageRoute(reports[0]) : null, markerId);
         const reportStatuses = element.querySelectorAll(".heritage-report-card .train-route-status");
         element.querySelectorAll("[data-route-choice]").forEach(button => {
           button.onclick = () => {
             reportStatuses.forEach(item => { item.textContent = ""; });
-            showRoute(button.nextElementSibling, () => heritageRoute(reports[Number(button.dataset.routeChoice)]));
+            showRoute(button.nextElementSibling, () => heritageRoute(reports[Number(button.dataset.routeChoice)]), markerId);
           };
         });
       };

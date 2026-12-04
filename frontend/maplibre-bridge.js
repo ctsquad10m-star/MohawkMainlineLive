@@ -21,6 +21,10 @@
   let routeEndpoints = [];
   const routeLayer = 'selected-train-route';
   const emptyRoute = { type: 'FeatureCollection', features: [] };
+  let activeMarkerGroup;
+  let routeFocusId;
+  const exitRouteFocus = document.getElementById('exitRouteFocus');
+  exitRouteFocus.addEventListener('click', () => dismissSelectedRoute(currentMap));
   let p42Trains = [];
   let selectedP42;
   let p42Layer;
@@ -102,6 +106,11 @@
 
   function dismissSelectedRoute(map) {
     document.dispatchEvent(new Event('mohawk-train-route-dismissed'));
+    if (routeFocusId) {
+      routeFocusId = undefined;
+      exitRouteFocus.hidden = true;
+      activeMarkerGroup?.render();
+    }
     if (!routeEndpoints.length) return;
     cancelAnimationFrame(routeFrame);
     if (!canAnimateRoute()) {
@@ -183,6 +192,7 @@
     constructor() { super(); this.displayed = []; this.openGroup = null; }
     addTo(map) {
       this.map = map;
+      activeMarkerGroup = this;
       map.on('moveend', () => { this.openGroup = null; this.render(); });
       map.on('resize', () => this.render());
       whenReady(map, () => this.render());
@@ -193,11 +203,16 @@
     replaceLayers(markers) {
       this.markers = markers;
       this.openGroup = null;
+      if (routeFocusId && !markers.some(marker => marker.routeFocusId === routeFocusId)) {
+        dismissSelectedRoute(this.map);
+        return;
+      }
       this.render();
     }
     focusMarker(item) {
       whenReady(this.map, () => {
         if (!this.markers.includes(item)) return;
+        if (routeFocusId && item.routeFocusId !== routeFocusId) dismissSelectedRoute(this.map);
         this.map.resize();
         this.map.jumpTo({ center: item.lngLat, zoom: Math.max(12, this.map.getZoom()) });
         this.openGroup = item;
@@ -210,6 +225,7 @@
       this.displayed = [];
       const groups = [];
       for (const marker of this.markers) {
+        if (routeFocusId && marker.routeFocusId !== routeFocusId) continue;
         const point = this.map.project(marker.lngLat);
         const group = groups.find(item => Math.hypot(item.x - point.x, item.y - point.y) < 40);
         if (group) group.items.push(marker);
@@ -246,7 +262,7 @@
       if (item.openRoute) popup.on('open', () => {
         const content = popup.getElement();
         content.querySelector('.maplibregl-popup-close-button')?.addEventListener('click', () => dismissSelectedRoute(this.map), { capture: true, once: true });
-        item.openRoute(content);
+        item.openRoute(content, Boolean(routeFocusId));
       });
       const marker = new maplibregl.Marker({ element, offset, anchor: 'center' }).setLngLat(item.lngLat).setPopup(popup).addTo(this.map);
       this.displayed.push(marker);
@@ -290,9 +306,13 @@
   };
   window.resetMapView = () => currentMap?.easeTo({ pitch: 0, bearing: 0 });
   window.showSelectedTrainRoute = route => drawSelectedRoute(currentMap, route);
-  window.fitSelectedTrainRoute = coordinates => {
+  window.fitSelectedTrainRoute = (coordinates, markerId) => {
     const bounds = new maplibregl.LngLatBounds();
     coordinates.forEach(coordinate => bounds.extend(coordinate));
+    if (!p42Panel.hidden) closeP42();
+    routeFocusId = markerId;
+    exitRouteFocus.hidden = false;
+    activeMarkerGroup?.render();
     currentMap.fitBounds(bounds, { padding: 56, maxZoom: 13 });
   };
   window.tiltMapView = () => {

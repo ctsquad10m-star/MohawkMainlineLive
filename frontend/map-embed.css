@@ -200,6 +200,13 @@ html, body { height: 100%; }
 .p42-preview button { flex: none; }
 .p42-preview-button { margin-top: 8px; }
 .p42-model-active { visibility: hidden; }
+.exit-route-focus:not([hidden]) {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  left: 10px;
+  min-height: 40px;
+}
 .train-route-status { margin: 6px 0; font-size: 12px; }
 .train-route-status button, [data-route-choice] {
   min-height: 34px;
