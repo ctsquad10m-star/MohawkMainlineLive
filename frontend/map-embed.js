@@ -210,15 +210,121 @@
     return `<div class="amtrak-popup"><div class="amtrak-popup-head"><div><span class="amtrak-kicker">LIVE AMTRAK</span><h2>Train ${escapeHtml(train.trainNum)}</h2><p>${escapeHtml(train.routeName || "Route unavailable")}</p></div><span class="amtrak-timing ${timing.kind}">${escapeHtml(timing.label)}</span></div><p class="amtrak-timing-note">Timing based on next stop’s estimated arrival.</p><div class="amtrak-progress-head"><strong>Route progress</strong><span>${completed} of ${activeStops.length} stops departed</span></div><div class="amtrak-progress" role="progressbar" aria-label="Stops departed" aria-valuemin="0" aria-valuemax="${activeStops.length}" aria-valuenow="${completed}"><span style="width:${percent}%"></span></div><dl class="popup-grid amtrak-details"><dt>Next stop</dt><dd>${escapeHtml(next?.name || "Unavailable")}</dd><dt>Utica status</dt><dd>${escapeHtml(utica?.status || "Unavailable")}</dd>${uticaCountdown}<dt>Position updated</dt><dd>${escapeHtml(positionTime)}</dd></dl><div class="amtrak-stops-head"><strong>Upcoming stops</strong><span>Station local time</span></div><ul class="amtrak-stops">${stops}</ul><p class="popup-note">Passenger train with Utica in its stop list · Amtraker / Amtrak. Estimates may change.</p></div>`;
   }
 
+  let routeSelection = 0;
+  let stationLookup;
+  let symbolLookup;
+  const routeSymbol = report => String(report.train || "").trim().replace(/\s+/g, " ").toUpperCase();
+  const hasDirection = direction => /^(?:[NSEW]|[NS][EW]|(?:(?:north|south)(?:[ -]?(?:east|west))?|east|west)(?:[ -]?bound)?)$/i.test(String(direction || "").trim());
+
+  function decodeRoute(encoded) {
+    if (typeof encoded !== "string" || !/^[?-~]+$/.test(encoded)) return [];
+    let latitude = 0, longitude = 0, index = 0;
+    function readOffset() {
+      let value = 0, shift = 0, chunk;
+      do {
+        if (index >= encoded.length || shift > 25) throw new Error("Invalid route polyline");
+        chunk = encoded.charCodeAt(index++) - 63;
+        value |= (chunk & 31) << shift;
+        shift += 5;
+      } while (chunk >= 32);
+      return value & 1 ? ~(value >> 1) : value >> 1;
+    }
+    const coordinates = [];
+    while (index < encoded.length) {
+      latitude += readOffset();
+      longitude += readOffset();
+      if (Math.abs(latitude) > 9000000 || Math.abs(longitude) > 18000000) return [];
+      coordinates.push([longitude / 100000, latitude / 100000]);
+    }
+    return coordinates;
+  }
+
+  async function showRoute(status, loadRoute) {
+    const selection = ++routeSelection;
+    window.showSelectedTrainRoute?.(null);
+    status.textContent = loadRoute ? "Loading route…" : "";
+    if (!loadRoute) return;
+    try {
+      const route = await loadRoute();
+      if (selection !== routeSelection) return;
+      if (!route || route.coordinates.length < 2 || !route.cities.every(Boolean)) {
+        status.textContent = "No mapped route is available for this train.";
+        return;
+      }
+      window.showSelectedTrainRoute?.(route);
+      status.textContent = route.note;
+      if (route.id) {
+        const link = document.createElement("a");
+        link.href = "https://heritageunits.com/train/symbols/view/" + route.id;
+        link.textContent = "Heritage Units symbol";
+        link.target = "_blank";
+        link.rel = "noopener";
+        status.append(" ", link);
+      }
+      const fit = document.createElement("button");
+      fit.type = "button";
+      fit.textContent = "Fit route";
+      fit.onclick = () => window.fitSelectedTrainRoute?.(route.coordinates);
+      status.append(" ", fit);
+    } catch {
+      if (selection === routeSelection) status.textContent = "Route data is temporarily unavailable.";
+    }
+  }
+
+  async function amtrakRoute(train) {
+    stationLookup ??= fetchJson("https://api.amtraker.com/v3/stations").catch(error => {
+      stationLookup = null;
+      throw error;
+    });
+    const stations = await stationLookup;
+    const stops = train.stations.filter(stop => stop && !stop.bus)
+      .map(stop => stations[stop.code]);
+    if (stops.length < 2 || stops.some(stop => !Number.isFinite(stop?.lon) || !Number.isFinite(stop.lat))) return null;
+    const cities = [stops[0].city || stops[0].name, stops.at(-1).city || stops.at(-1).name];
+    try {
+      const published = await heritageRoute({ train: "AMTK " + train.trainNum, direction: train.heading });
+      const near = (point, station) => point && Math.hypot(point[0] - station.lon, point[1] - station.lat) < .15;
+      if (published && near(published.coordinates[0], stops[0]) && near(published.coordinates.at(-1), stops.at(-1))) {
+        return { ...published, cities };
+      }
+    } catch {
+      // The Amtrak station sequence remains available if the symbol catalog is offline.
+    }
+    return {
+      coordinates: stops.map(stop => [stop.lon, stop.lat]),
+      cities,
+      approximate: true,
+      note: "Scheduled stops · dashed line shows the stop sequence.",
+    };
+  }
+
+  async function heritageRoute(report) {
+    symbolLookup ??= fetchJson("data/heritage-symbol-routes.json").catch(error => {
+      symbolLookup = null;
+      throw error;
+    });
+    const routes = await symbolLookup;
+    const record = routes[routeSymbol(report)];
+    if (!record || !Number.isInteger(record.id)) return null;
+    return {
+      coordinates: decodeRoute(record.route),
+      cities: [record.start?.name?.split(" (")[0], record.end?.name?.split(" (")[0]],
+      id: record.id,
+      note: "Published symbol route · reported direction: " + report.direction + ".",
+    };
+  }
+
   function drawAmtrak(data) {
     amtrakLayer.clearLayers();
     const trains = Object.values(data).flat().filter(train => train && Array.isArray(train.stations) && train.stations.some(station => station?.code === "UCA") && Number.isFinite(train.lat) && Number.isFinite(train.lon));
     const entries = [];
     for (const train of trains) {
       const marker = L.marker([train.lat, train.lon], { icon: markerIcon("AMTRAK", train.trainNum, "passenger"), keyboard: true, title: `Amtrak ${train.trainNum}` })
-        .bindPopup(amtrakPopup(train), { maxWidth: 340, minWidth: 265, maxHeight: 260 })
+        .bindPopup(amtrakPopup(train) + '<p class="train-route-status" aria-live="polite"></p>', { maxWidth: 340, minWidth: 265, maxHeight: 260 })
         .addTo(amtrakLayer);
       const { next, timing, utica, uticaArrival, upcoming, completed, activeStops } = amtrakDetails(train);
+      marker.openRoute = element => showRoute(element.querySelector(".train-route-status"),
+        train.trainNum && hasDirection(train.heading) ? () => amtrakRoute(train) : null);
       entries.push({
         id: JSON.stringify(["amtrak", train.trainID ?? train.trainNum, train.routeName]),
         marker, title: `Amtrak ${train.trainNum}`, subtitle: train.routeName || "Live Amtrak",
@@ -246,6 +352,10 @@
       if (!corridor) continue;
       const reports = Array.isArray(location.reports) ? location.reports : [];
       if (!reports.length) continue;
+      const choices = [...new Map(reports.filter(report => routeSymbol(report) && hasDirection(report.direction))
+        .map(report => [routeSymbol(report) + "|" + report.direction, report])).values()];
+      const routeButtons = choices.length > 1 ? choices.map((report, index) =>
+        `<button type="button" data-route-choice="${index}">Show ${escapeHtml(report.train)} · ${escapeHtml(report.direction)}</button>`).join(" ") : "";
       const cards = reports.map(report => {
         const loco = report.loco || "Locomotive not reported";
         const direction = String(report.direction || "Unknown");
@@ -260,8 +370,15 @@
       const image = railroad === "MIXED" ? defaultHeritageImage : images.values().next().value;
       const label = reports.length === 1 ? (reports[0].train || String(reports[0].loco || "REPORT").split(" - ")[0]) : `${reports.length} REPORTS`;
       const marker = L.marker([location.lat, location.lon], { icon: markerIcon(railroad, label, "heritage", image), keyboard: true, title: `${reports.length} Heritage Units reports at ${location.name}` })
-        .bindPopup(`<div><strong>${escapeHtml(location.name)}</strong><p>Near ${escapeHtml(corridor)} · ${reports.length} report(s)</p>${cards.join("<hr>")}<p class="popup-note">Marker images are representative; numbers shown on them may differ from the report. Within approximately one mile of a selected rail segment. The actual track is not verified; these are sightings, not live positions.</p></div>`, { maxHeight: 300 })
+        .bindPopup(`<div><strong>${escapeHtml(location.name)}</strong><p>Near ${escapeHtml(corridor)} · ${reports.length} report(s)</p>${routeButtons}<p class="train-route-status" aria-live="polite"></p>${cards.join("<hr>")}<p class="popup-note">Marker images are representative; numbers shown on them may differ from the report. Within approximately one mile of a selected rail segment. The actual track is not verified; these are sightings, not live positions.</p></div>`, { maxHeight: 300 })
         .addTo(heritageLayer);
+      marker.openRoute = element => {
+        const status = element.querySelector(".train-route-status");
+        showRoute(status, choices.length === 1 ? () => heritageRoute(choices[0]) : null);
+        element.querySelectorAll("[data-route-choice]").forEach(button => {
+          button.onclick = () => showRoute(status, () => heritageRoute(choices[Number(button.dataset.routeChoice)]));
+        });
+      };
       reports.forEach((report, index) => {
         const time = new Date(Number(report.spottedOn) * 1000);
         entries.push({
@@ -279,6 +396,7 @@
   }
 
   async function refresh() {
+    symbolLookup = null;
     const status = document.getElementById("mapStatus");
     if (!corridorSegments.length) throw new Error("Corridor geometry has not loaded");
 

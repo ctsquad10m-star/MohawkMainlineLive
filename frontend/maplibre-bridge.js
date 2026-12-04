@@ -17,6 +17,60 @@
     return { isValid: () => !bounds.isEmpty(), native: bounds };
   };
   let layerId = 0;
+  let routeFrame;
+  let routeEndpoints = [];
+  const routeLayer = 'selected-train-route';
+  const emptyRoute = { type: 'FeatureCollection', features: [] };
+
+  function drawSelectedRoute(map, route) {
+    cancelAnimationFrame(routeFrame);
+    routeEndpoints.forEach(marker => marker.remove());
+    routeEndpoints = [];
+    const source = map.getSource(routeLayer);
+    if (!route) {
+      source?.setData(emptyRoute);
+      return;
+    }
+    if (!source) {
+      map.addSource(routeLayer, { type: 'geojson', data: emptyRoute, lineMetrics: true });
+      map.addLayer({
+        id: routeLayer, type: 'line', source: routeLayer,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#ed6af8', 'line-width': 4 },
+      });
+    }
+    const coordinates = route.coordinates;
+    map.getSource(routeLayer).setData({
+      type: 'Feature', properties: {},
+      geometry: { type: 'LineString', coordinates },
+    });
+    const color = route.approximate ? '#ff98da' : '#ed6af8';
+    const gradient = progress => ['step', ['line-progress'], color, progress, 'rgba(0,0,0,0)'];
+    map.setPaintProperty(routeLayer, 'line-gradient', null);
+    map.setPaintProperty(routeLayer, 'line-color', color);
+    map.setPaintProperty(routeLayer, 'line-dasharray', route.approximate ? [2, 2] : null);
+    map.setPaintProperty(routeLayer, 'line-opacity', 1);
+    if (!reducedEffects && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const start = performance.now();
+      const reveal = now => {
+        const progress = Math.min(1, (now - start) / 1000);
+        if (route.approximate) map.setPaintProperty(routeLayer, 'line-opacity', progress);
+        else map.setPaintProperty(routeLayer, 'line-gradient', progress === 1 ? null : gradient(Math.max(0.001, progress)));
+        if (progress < 1) routeFrame = requestAnimationFrame(reveal);
+      };
+      if (route.approximate) map.setPaintProperty(routeLayer, 'line-opacity', 0);
+      else map.setPaintProperty(routeLayer, 'line-gradient', gradient(0.001));
+      routeFrame = requestAnimationFrame(reveal);
+    }
+    for (const [index, label] of route.cities.entries()) {
+      const pin = document.createElement('div');
+      pin.className = 'selected-route-city';
+      pin.textContent = `${index ? 'Destination' : 'Origin'} · ${label}`;
+      routeEndpoints.push(new maplibregl.Marker({ element: pin, anchor: 'bottom' })
+        .setLngLat(index ? coordinates.at(-1) : coordinates[0]).addTo(map));
+    }
+  }
+
   class LayerGroup {
     constructor() { this.markers = []; }
     clearLayers() { this.markers = []; }
@@ -83,6 +137,10 @@
       element.setAttribute('aria-label', item.title); element.title = item.title;
       element.innerHTML = item.icon.html;
       const popup = new maplibregl.Popup({ offset: 22, maxWidth: '340px', closeButton: true }).setHTML(item.content);
+      if (item.openRoute) popup.on('open', () => {
+        const element = popup.getElement();
+        item.openRoute(element);
+      });
       const marker = new maplibregl.Marker({ element, offset, anchor: 'center' }).setLngLat(item.lngLat).setPopup(popup).addTo(this.map);
       this.displayed.push(marker);
       if (open) marker.togglePopup();
@@ -120,6 +178,12 @@
     }
   };
   window.resetMapView = () => currentMap?.easeTo({ pitch: 0, bearing: 0 });
+  window.showSelectedTrainRoute = route => drawSelectedRoute(currentMap, route);
+  window.fitSelectedTrainRoute = coordinates => {
+    const bounds = new maplibregl.LngLatBounds();
+    coordinates.forEach(coordinate => bounds.extend(coordinate));
+    currentMap.fitBounds(bounds, { padding: 56, maxZoom: 13 });
+  };
   window.tiltMapView = () => {
     if (!reducedEffects) currentMap?.easeTo({ pitch: 45, bearing: 0 });
   };

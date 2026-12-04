@@ -157,3 +157,39 @@ html, body { height: 100%; }
 .map-legend { bottom: 84px; }
 .maplibregl-ctrl-bottom-right { bottom: 82px; }
 @media (max-width: 600px) { .rail-map { grid-template-rows: minmax(180px, 1fr); } .floating-map-controls { top: 7px; right: 7px; width: auto; padding: 0; } .floating-map-controls .map-header { gap: 6px; } .floating-map-controls .fit-route { min-height: 38px; font-size: 10px; } .floating-map-controls .map-toolbar { justify-content: flex-start; padding: 8px 1px 0; } .map-legend { bottom: 80px; } .maplibregl-ctrl-bottom-right { bottom: 78px; } }
+
+.selected-route-city {
+  pointer-events: none;
+  max-width: 155px;
+  padding: 3px 7px;
+  border: 1px solid #ed6af8;
+  border-radius: 8px;
+  background: #20132c;
+  color: #fff;
+  font: 700 11px/1.25 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.selected-route-city::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 3px);
+  bottom: -4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ed6af8;
+}
+.train-route-status:empty { display: none; }
+.train-route-status { margin: 6px 0; font-size: 12px; }
+.train-route-status button, [data-route-choice] {
+  min-height: 34px;
+  margin: 2px 0;
+  padding: 4px 8px;
+  border: 1px solid #a64aae;
+  border-radius: 8px;
+  background: #f7e7fc;
+  color: #401a49;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

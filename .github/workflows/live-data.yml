@@ -43,6 +43,11 @@ jobs:
       - name: Update train data
         run: python backend/update_once.py
 
+      - name: Look up Heritage Units symbol routes
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python backend/heritage/symbol_routes.py
+
       - name: Set up GitHub Pages
         uses: actions/configure-pages@v5
 

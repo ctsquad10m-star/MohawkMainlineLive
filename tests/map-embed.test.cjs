@@ -13,7 +13,7 @@ const leaflet = {
   tileLayer: () => ({ addTo() {} }),
   geoJSON: () => ({ addTo() { return this; }, getBounds: () => ({ isValid: () => true }) }),
   divIcon: options => options,
-  marker: (position, options) => ({ position, options, bindPopup(content) { this.content = content; return this; }, addTo(layer) { layer.markers.push(this); } })
+  marker: (position, options) => ({ position, options, bindPopup(content) { this.content = content; return this; }, addTo(layer) { layer.markers.push(this); return this; } })
 };
 const corridor = { type: 'FeatureCollection', features: [{ properties: { SUBDIV: 'Test line' }, geometry: { type: 'LineString', coordinates: [[-75.24, 43.1], [-75.22, 43.1]] } }] };
 const publishedCorridors = JSON.parse(fs.readFileSync('frontend/data/heritage-corridors.geojson', 'utf8'));
@@ -131,6 +131,10 @@ setTimeout(() => {
 }, 50);
 
 const timingCode = source.slice(source.indexOf('  function timingStatus('), source.indexOf('  function amtrakPopup('));
+const routeDecoder = vm.runInNewContext(source.slice(source.indexOf('  function decodeRoute('), source.indexOf('  async function showRoute(')) + '\ndecodeRoute');
+assert.deepEqual(JSON.parse(JSON.stringify(routeDecoder('_p~iF~ps|U_ulLnnqC_mqNvxq`@'))),
+  [[-120.2, 38.5], [-120.95, 40.7], [-126.453, 43.252]]);
+assert.throws(() => routeDecoder('_'));
 const timing = vm.runInNewContext(`${timingCode}\ntimingStatus`);
 assert.equal(timing({ schArr: '2026-11-30T10:00:00Z', arr: '2026-11-30T10:00:00Z' }).label, 'On time');
 assert.equal(timing({ schArr: '2026-11-30T10:00:00Z', arr: '2026-11-30T09:55:00Z' }).label, '5 min early');
