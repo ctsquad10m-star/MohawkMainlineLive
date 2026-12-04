@@ -1,0 +1,155 @@
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
+
+const layerId = 'amtrak-p42-test';
+
+function model() {
+  // Local metres: +Y points toward the nose, +Z is up.
+  const train = new THREE.Group();
+  const materials = {};
+  const paint = (color, metalness = .15) => {
+    const key = color + ':' + metalness;
+    return materials[key] ??= new THREE.MeshStandardMaterial({ color, metalness, roughness: .54, side: THREE.DoubleSide });
+  };
+  const silver = 0xc4cdd5, blue = 0x07518d, dark = 0x252d36, red = 0xe2373c;
+  function mesh(geometry, color, x = 0, y = 0, z = 0) {
+    const part = new THREE.Mesh(geometry, paint(color));
+    part.position.set(x, y, z);
+    train.add(part);
+    return part;
+  }
+  const box = (w, l, h, x, y, z, color) => mesh(new THREE.BoxGeometry(w, l, h), color, x, y, z);
+  function skin(points, color) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
+    geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    geometry.computeVertexNormals();
+    return mesh(geometry, color);
+  }
+  const sections = [
+    { y: -10.35, width: 1.43, roof: 4.27 },
+    { y: -9.75, width: 1.53, roof: 4.42 },
+    { y: 6.65, width: 1.53, roof: 4.42 },
+    { y: 8.55, width: 1.49, roof: 4.20 },
+    { y: 10.18, width: 1.18, roof: 3.05 },
+    { y: 10.68, width: .92, roof: 2.45 },
+  ];
+  for (let i = 1; i < sections.length; i++) {
+    const a = sections[i - 1], b = sections[i];
+    for (const side of [-1, 1]) {
+      const x = p => side * p.width;
+      skin([[x(a), a.y, 1.16], [x(b), b.y, 1.16], [x(b), b.y, Math.min(b.roof, 2.58)], [x(a), a.y, Math.min(a.roof, 2.58)]], silver);
+      if (a.roof > 2.58 && b.roof > 2.58) {
+        skin([[x(a), a.y, 2.58], [x(b), b.y, 2.58], [x(b), b.y, b.roof - .18], [x(a), a.y, a.roof - .18]], blue);
+      } else {
+        skin([[x(a), a.y, 2.58], [x(b), b.y, b.roof], [x(a), a.y, a.roof - .18], [x(a), a.y, a.roof - .18]], blue);
+      }
+      skin([[x(a), a.y, 1.28], [x(b), b.y, 1.28], [x(b), b.y, 1.38], [x(a), a.y, 1.38]].map(([x,y,z]) => [x + side * .006,y,z]), red);
+      skin([[x(a), a.y, a.roof - .18], [x(b), b.y, b.roof - .18], [side * (b.width - .23), b.y, b.roof], [side * (a.width - .23), a.y, a.roof]], blue);
+    }
+    skin([[-a.width + .23, a.y, a.roof], [-b.width + .23, b.y, b.roof], [b.width - .23, b.y, b.roof], [a.width - .23, a.y, a.roof]], i >= 3 ? blue : 0x40515c);
+  }
+  box(1.84, .08, 1.30, 0, 10.67, 1.80, silver);
+  box(2.80, .12, 2.65, 0, -10.31, 2.59, silver);
+  box(2.66, 20.1, .43, 0, 0, 1, dark);
+  box(2.14, 5.2, .56, 0, -.9, .66, dark);
+  box(2.38, .22, .63, 0, 10.46, .72, dark);
+  box(.32, .55, .23, 0, 10.90, .76, 0x775747);
+  for (const side of [-1, 1]) {
+    const face = (x1, x2, y1, y2, z1, z2, color) =>
+      skin([[side*x1,y1,z1],[side*x2,y1,z1],[side*x2*.83,y2,z2],[side*x1,y2,z2]], color);
+    face(.09, 1.15, 8.65, 9.58, 4.16, 3.50, dark);
+    face(.15, 1.06, 8.76, 9.50, 4.09, 3.55, 0x48677b);
+    box(.04, .86, .46, side*1.505, 7.22, 3.43, 0x263e50);
+    box(.045, .66, .32, side*1.552, 5.73, 3.47, 0x354b58);
+    box(.065, .04, .37, side*1.58, 5.43, 2.45, silver);
+    box(.02, 3.9, .46, side*1.54, -6.65, 3.62, dark);
+    for (let slat = 0; slat < 15; slat++) {
+      box(.026, .045, .4, side*1.555, -8.45 + slat * .25, 3.62, 0x61717a);
+    }
+    for (const y of [-6.20, 6.1]) {
+      box(.26, 2.9, .55, side*1.05, y, .77, dark);
+      for (const axle of [y - .94, y + .94]) {
+        const wheel = mesh(new THREE.CylinderGeometry(.47, .47, .24, 16), dark, side*.87, axle, .47);
+        wheel.rotation.z = Math.PI / 2;
+        const hub = mesh(new THREE.CylinderGeometry(.23, .23, .12, 12), 0x737f87, side*1.04, axle, .47);
+        hub.rotation.z = Math.PI / 2;
+      }
+    }
+    for (const [x,y,z,r] of [[.25,10.74,2.26,.12],[.78,10.75,1.68,.10]]) {
+      const lamp = mesh(new THREE.CylinderGeometry(r, r, .06, 16), 0xfff6d9, side*x, y, z);
+      lamp.rotation.x = Math.PI/2;
+    }
+  }
+  for (const y of [-6.4, -4.8]) {
+    box(1.6, .72, .15, 0, y, 4.44, dark);
+    const fan = mesh(new THREE.CylinderGeometry(.31, .31, .05, 20), 0x687782, 0, y, 4.54);
+    fan.rotation.x = Math.PI/2;
+  }
+  box(.48, .67, .22, 0, 2.3, 4.47, dark);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 112;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#153d64';
+  ctx.font = 'italic bold 70px sans-serif';
+  ctx.fillText('AMTRAK', 25, 76);
+  const logo = new THREE.CanvasTexture(canvas);
+  logo.colorSpace = THREE.SRGBColorSpace;
+  const logoMaterial = new THREE.MeshBasicMaterial({ map: logo, transparent: true, side: THREE.DoubleSide });
+  for (const side of [-1, 1]) {
+    const badge = new THREE.Mesh(new THREE.PlaneGeometry(3.8, .83), logoMaterial);
+    badge.position.set(side * 1.548, -.4, 2.05);
+    badge.rotation.set(Math.PI / 2, 0, side * Math.PI / 2, 'ZYX');
+    train.add(badge);
+  }
+  return train;
+}
+
+export function createP42Layer(initialTrain) {
+  let train = initialTrain, scene, camera, renderer, locomotive, map;
+  const transform = new THREE.Matrix4(), rotation = new THREE.Matrix4();
+  const translation = new THREE.Vector3(), scale = new THREE.Vector3();
+  return {
+    id: layerId, type: 'custom', renderingMode: '3d',
+    update(nextTrain) {
+      train = nextTrain;
+      map?.triggerRepaint();
+    },
+    onAdd(nextMap, gl) {
+      map = nextMap;
+      camera = new THREE.Camera();
+      scene = new THREE.Scene();
+      locomotive = model();
+      scene.add(locomotive, new THREE.HemisphereLight(0xf2f8ff, 0x8d98a7, 1.8));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.7);
+      sun.position.set(25, 18, 40);
+      scene.add(sun);
+      renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl });
+      renderer.autoClear = false;
+    },
+    render(gl, args) {
+      if (map.getZoom() < 17) return;
+      const point = window.maplibregl.MercatorCoordinate.fromLngLat(train.position);
+      const units = point.meterInMercatorCoordinateUnits();
+      camera.projectionMatrix.fromArray(args.defaultProjectionData.mainMatrix);
+      transform.makeTranslation(translation.set(point.x, point.y, point.z));
+      transform.scale(scale.set(units, -units, units));
+      transform.multiply(rotation.makeRotationZ(-THREE.MathUtils.degToRad(train.bearing)));
+      camera.projectionMatrix.multiply(transform);
+      renderer.resetState();
+      renderer.render(scene, camera);
+    },
+    onRemove() {
+      const geometry = new Set(), materials = new Set();
+      locomotive.traverse(part => {
+        if (part.isMesh) {
+          geometry.add(part.geometry);
+          materials.add(part.material);
+        }
+      });
+      geometry.forEach(item => item.dispose());
+      materials.forEach(item => { item.map?.dispose(); item.dispose(); });
+      renderer.dispose();
+    },
+  };
+}

@@ -61,6 +61,7 @@ const context = {
   L: leaflet,
   document: { getElementById: id => elements[id], addEventListener() {} },
   location: { origin: 'https://example.test' },
+  URLSearchParams,
   window,
   parent: window,
   addEventListener() {},
@@ -137,6 +138,13 @@ const routeDecoder = vm.runInNewContext(source.slice(source.indexOf('  function 
 assert.deepEqual(JSON.parse(JSON.stringify(routeDecoder('_p~iF~ps|U_ulLnnqC_mqNvxq`@'))),
   [[-120.2, 38.5], [-120.95, 40.7], [-126.453, 43.252]]);
 assert.throws(() => routeDecoder('_'));
+const heading = vm.runInNewContext(source.slice(source.indexOf('  function headingBearing('), source.indexOf('  const hasDirection')) + '\nheadingBearing');
+assert.equal(heading('N'), 0);
+assert.equal(heading('E'), 90);
+assert.equal(heading('S'), 180);
+assert.equal(heading('WNW'), 292.5);
+assert.equal(heading('360'), 0);
+assert.equal(heading('Unknown'), null);
 const timing = vm.runInNewContext(`${timingCode}\ntimingStatus`);
 assert.equal(timing({ schArr: '2026-11-30T10:00:00Z', arr: '2026-11-30T10:00:00Z' }).label, 'On time');
 assert.equal(timing({ schArr: '2026-11-30T10:00:00Z', arr: '2026-11-30T09:55:00Z' }).label, '5 min early');

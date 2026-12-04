@@ -214,6 +214,17 @@
   let stationLookup;
   let symbolLookup;
   const routeSymbol = report => String(report.train || "").trim().replace(/\s+/g, " ").toUpperCase();
+  function p42TestEnabled() {
+    return new URLSearchParams(window.location?.search).get("p42") === "1";
+  }
+  function headingBearing(heading) {
+    const directions = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+    const value = String(heading ?? "").trim().toUpperCase();
+    const index = directions.indexOf(value);
+    if (index >= 0) return index * 22.5;
+    if (/^\d{1,3}(?:\.\d+)?$/.test(value) && Number(value) <= 360) return Number(value) % 360;
+    return null;
+  }
   const hasDirection = direction => /^(?:[NSEW]|[NS][EW]|(?:(?:north|south)(?:[ -]?(?:east|west))?|east|west)(?:[ -]?bound)?)$/i.test(String(direction || "").trim());
 
   function decodeRoute(encoded) {
@@ -318,15 +329,25 @@
     amtrakLayer.clearLayers();
     const trains = Object.values(data).flat().filter(train => train && Array.isArray(train.stations) && train.stations.some(station => station?.code === "UCA") && Number.isFinite(train.lat) && Number.isFinite(train.lon));
     const entries = [];
+    const previews = [];
+    const p42Test = p42TestEnabled();
     for (const train of trains) {
+      const id = JSON.stringify(["amtrak", train.trainID ?? train.trainNum, train.routeName]);
+      const bearing = headingBearing(train.heading);
+      const preview = bearing === null ? null : { id, number: train.trainNum, position: [train.lon, train.lat], bearing };
+      if (p42Test && preview) previews.push(preview);
+      const previewButton = p42Test && preview ? '<button type="button" class="fit-route p42-preview-button">Preview 3D P42</button>' : '';
       const marker = L.marker([train.lat, train.lon], { icon: markerIcon("AMTRAK", train.trainNum, "passenger"), keyboard: true, title: `Amtrak ${train.trainNum}` })
-        .bindPopup(amtrakPopup(train) + '<p class="train-route-status" aria-live="polite"></p>', { maxWidth: 340, minWidth: 265, maxHeight: 260 })
+        .bindPopup(amtrakPopup(train) + previewButton + '<p class="train-route-status" aria-live="polite"></p>', { maxWidth: 340, minWidth: 265, maxHeight: 260 })
         .addTo(amtrakLayer);
       const { next, timing, utica, uticaArrival, upcoming, completed, activeStops } = amtrakDetails(train);
-      marker.openRoute = element => showRoute(element.querySelector(".train-route-status"),
-        train.trainNum && hasDirection(train.heading) ? () => amtrakRoute(train) : null);
+      if (p42Test) marker.previewId = id;
+      marker.openRoute = element => {
+        showRoute(element.querySelector(".train-route-status"), train.trainNum && hasDirection(train.heading) ? () => amtrakRoute(train) : null);
+        element.querySelector(".p42-preview-button")?.addEventListener("click", () => window.previewAmtrakP42?.(preview));
+      };
       entries.push({
-        id: JSON.stringify(["amtrak", train.trainID ?? train.trainNum, train.routeName]),
+        id,
         marker, title: `Amtrak ${train.trainNum}`, subtitle: train.routeName || "Live Amtrak",
         kind: "Live Amtrak", image: amtrakImage(false),
         details: [["Timing", timing.label], ["Next stop", next?.name || next?.code], ["Utica status", utica?.status],
@@ -337,6 +358,7 @@
       });
     }
     trainDirectory.amtrak = entries;
+    if (p42Test) window.updateAmtrakP42?.(previews);
     return trains.length;
   }
 

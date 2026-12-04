@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <title>Mohawk Mainline Live Map</title>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="map-embed.css?v=green-routes">
+  <link rel="stylesheet" href="map-embed.css?v=p42-test">
   <link rel="stylesheet" href="app-preferences.css?v=2">
 </head>
 <body>
@@ -32,6 +32,10 @@
         </div>
       </details>
       <span id="mapStatus" class="map-status-alert" role="status"></span>
+      <div id="p42Preview" class="p42-preview" hidden>
+        <span id="p42Status" role="status"></span>
+        <button id="closeP42Preview" class="fit-route" type="button">Close preview</button>
+      </div>
       <details class="map-legend">
         <summary>Map key</summary>
         <div class="legend-content">
@@ -47,7 +51,7 @@
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
-  <script src="maplibre-bridge.js?v=route-dismissal"></script>
-  <script src="map-embed.js?v=route-dismissal"></script>
+  <script src="maplibre-bridge.js?v=p42-test"></script>
+  <script src="map-embed.js?v=p42-test"></script>
 </body>
 </html>

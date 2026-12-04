@@ -21,6 +21,79 @@
   let routeEndpoints = [];
   const routeLayer = 'selected-train-route';
   const emptyRoute = { type: 'FeatureCollection', features: [] };
+  let p42Trains = [];
+  let selectedP42;
+  let p42Layer;
+  let p42Request = 0;
+  const p42Panel = document.getElementById('p42Preview');
+  const p42Status = document.getElementById('p42Status');
+
+  function syncP42Markers() {
+    const visibleId = currentMap.getZoom() >= 17 ? selectedP42?.id : undefined;
+    currentMap.getContainer().querySelectorAll('[data-p42-id]').forEach(element => {
+      element.classList.toggle('p42-model-active', element.dataset.p42Id === visibleId);
+    });
+  }
+
+  function closeP42() {
+    p42Request++;
+    if (p42Layer && currentMap.getLayer(p42Layer.id)) currentMap.removeLayer(p42Layer.id);
+    p42Layer = undefined;
+    selectedP42 = undefined;
+    p42Panel.hidden = true;
+    syncP42Markers();
+  }
+
+  document.getElementById('closeP42Preview').addEventListener('click', closeP42);
+  document.getElementById('toggleAmtrak').addEventListener('change', event => {
+    if (!event.target.checked && !p42Panel.hidden) closeP42();
+  });
+  window.previewAmtrakP42 = async train => {
+    if (!train) return;
+    if (reducedEffects) {
+      p42Status.textContent = 'Turn off reduced effects to open the 3D preview.';
+      p42Panel.hidden = false;
+      return;
+    }
+    closeP42();
+    const request = p42Request;
+    p42Panel.hidden = false;
+    p42Status.textContent = 'Loading P42 model…';
+    try {
+      const { createP42Layer } = await import('./p42-preview.js?v=1');
+      if (request !== p42Request) return;
+      const latest = p42Trains.find(item => item.id === train.id);
+      if (!latest) {
+        p42Status.textContent = 'This train no longer has a reported heading.';
+        return;
+      }
+      p42Layer = createP42Layer(latest);
+      currentMap.addLayer(p42Layer);
+      selectedP42 = latest;
+      syncP42Markers();
+      p42Status.textContent = `Amtrak ${latest.number} · P42 test model`;
+      currentMap.jumpTo({ center: latest.position, bearing: latest.bearing + 145, pitch: 52, zoom: 18.2 });
+    } catch (error) {
+      console.error(error);
+      if (request === p42Request) {
+        closeP42();
+        p42Status.textContent = '3D preview unavailable on this device.';
+        p42Panel.hidden = false;
+      }
+    }
+  };
+  window.updateAmtrakP42 = trains => {
+    p42Trains = trains;
+    if (!selectedP42) return;
+    const next = trains.find(item => item.id === selectedP42.id);
+    if (!next) closeP42();
+    else {
+      const following = currentMap.getCenter().distanceTo(selectedP42.position) < 200;
+      selectedP42 = next;
+      p42Layer.update(next);
+      if (following) currentMap.setCenter(next.position);
+    }
+  };
   const canAnimateRoute = () => !reducedEffects && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function dismissSelectedRoute(map) {
@@ -159,6 +232,10 @@
     showMarker(item, offset = [0, 0], open = false) {
       const element = document.createElement('button');
       element.type = 'button'; element.className = item.icon.className;
+      if (item.previewId) {
+        element.dataset.p42Id = item.previewId;
+        element.classList.toggle('p42-model-active', this.map.getZoom() >= 17 && item.previewId === selectedP42?.id);
+      }
       element.setAttribute('aria-label', item.title); element.title = item.title;
       element.innerHTML = item.icon.html;
       const popup = new maplibregl.Popup({ offset: 22, maxWidth: '340px', closeButton: true }).setHTML(item.content);
@@ -176,6 +253,7 @@
     map(id, options) {
       const map = new maplibregl.Map({ container: id, style: { version: 8, sources: { base: { type: 'raster', tiles: [baseTile(currentTheme)], tileSize: 256, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] }, center: [-76.1, 43.1], zoom: 8, pitch: 45, maxZoom: options.maxZoom, attributionControl: false });
       map.bridgeReady = false;
+      map.on('zoom', () => { if (selectedP42) syncP42Markers(); });
       map.on('click', event => {
         if (event.originalEvent?.target === map.getCanvas()) dismissSelectedRoute(map);
       });
@@ -219,6 +297,7 @@
   window.setMapAppearance = (theme, reduced) => {
     const wasReduced = reducedEffects;
     reducedEffects = reduced;
+    if (reduced && !p42Panel.hidden) closeP42();
     if (reduced !== wasReduced) {
       currentMap.setMaxPitch(reduced ? 0 : 60);
       if (reduced) currentMap.jumpTo({ pitch: 0, bearing: 0 });

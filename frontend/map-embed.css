@@ -181,6 +181,25 @@ html, body { height: 100%; }
 }
 .train-route-status:empty { display: none; }
 .heritage-report-card { display: flow-root; }
+.p42-preview:not([hidden]) {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(230px, calc(100% - 116px));
+  border: 1px solid #9bc7ed66;
+  border-radius: 10px;
+  padding: 5px 7px;
+  background: #102538ec;
+  color: #edf7ff;
+  font-size: 11px;
+}
+.p42-preview button { flex: none; }
+.p42-preview-button { margin-top: 8px; }
+.p42-model-active { visibility: hidden; }
 .train-route-status { margin: 6px 0; font-size: 12px; }
 .train-route-status button, [data-route-choice] {
   min-height: 34px;
