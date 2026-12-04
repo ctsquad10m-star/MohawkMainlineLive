@@ -36,7 +36,7 @@
       map.addLayer({
         id: routeLayer, type: 'line', source: routeLayer,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#ed6af8', 'line-width': 4 },
+        paint: { 'line-color': '#38df83', 'line-width': 4 },
       });
     }
     const coordinates = route.coordinates;
@@ -44,7 +44,7 @@
       type: 'Feature', properties: {},
       geometry: { type: 'LineString', coordinates },
     });
-    const color = route.approximate ? '#ff98da' : '#ed6af8';
+    const color = '#38df83';
     const gradient = progress => ['step', ['line-progress'], color, progress, 'rgba(0,0,0,0)'];
     map.setPaintProperty(routeLayer, 'line-gradient', null);
     map.setPaintProperty(routeLayer, 'line-color', color);

@@ -162,9 +162,9 @@ html, body { height: 100%; }
   pointer-events: none;
   max-width: 155px;
   padding: 3px 7px;
-  border: 1px solid #ed6af8;
+  border: 1px solid #38df83;
   border-radius: 8px;
-  background: #20132c;
+  background: #0c2720;
   color: #fff;
   font: 700 11px/1.25 system-ui, sans-serif;
   overflow-wrap: anywhere;
@@ -177,9 +177,10 @@ html, body { height: 100%; }
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #ed6af8;
+  background: #38df83;
 }
 .train-route-status:empty { display: none; }
+.heritage-report-card { display: flow-root; }
 .train-route-status { margin: 6px 0; font-size: 12px; }
 .train-route-status button, [data-route-choice] {
   min-height: 34px;

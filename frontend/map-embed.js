@@ -352,17 +352,17 @@
       if (!corridor) continue;
       const reports = Array.isArray(location.reports) ? location.reports : [];
       if (!reports.length) continue;
-      const choices = [...new Map(reports.filter(report => routeSymbol(report) && hasDirection(report.direction))
-        .map(report => [routeSymbol(report) + "|" + report.direction, report])).values()];
-      const routeButtons = choices.length > 1 ? choices.map((report, index) =>
-        `<button type="button" data-route-choice="${index}">Show ${escapeHtml(report.train)} · ${escapeHtml(report.direction)}</button>`).join(" ") : "";
-      const cards = reports.map(report => {
+      const canShowRoute = report => routeSymbol(report) && hasDirection(report.direction);
+      const cards = reports.map((report, index) => {
         const loco = report.loco || "Locomotive not reported";
         const direction = String(report.direction || "Unknown");
         const time = report.spottedOn ? new Date(Number(report.spottedOn) * 1000) : null;
         const path = reportImage(report);
         const image = path === defaultHeritageImage ? "" : `<img class="report-locomotive-image" src="${path}" alt="" loading="lazy">`;
-        return image + popup(loco, [["Train", report.train || "Not reported"], ["Direction", direction], ["Reported", time && !Number.isNaN(time.valueOf()) ? time.toLocaleString() : "Not reported"]], "");
+        const card = popup(loco, [["Train", report.train || "Not reported"], ["Direction", direction], ["Reported", time && !Number.isNaN(time.valueOf()) ? time.toLocaleString() : "Not reported"]], "");
+        const button = reports.length > 1 && canShowRoute(report)
+          ? `<button type="button" data-route-choice="${index}">Show ${escapeHtml(report.train)}</button><p class="train-route-status" aria-live="polite"></p>` : "";
+        return `<article class="heritage-report-card">${image}${card}${button}</article>`;
       });
       const railroads = [...new Set(reports.map(railroadFor))];
       const images = new Set(reports.map(reportImage));
@@ -370,13 +370,17 @@
       const image = railroad === "MIXED" ? defaultHeritageImage : images.values().next().value;
       const label = reports.length === 1 ? (reports[0].train || String(reports[0].loco || "REPORT").split(" - ")[0]) : `${reports.length} REPORTS`;
       const marker = L.marker([location.lat, location.lon], { icon: markerIcon(railroad, label, "heritage", image), keyboard: true, title: `${reports.length} Heritage Units reports at ${location.name}` })
-        .bindPopup(`<div><strong>${escapeHtml(location.name)}</strong><p>Near ${escapeHtml(corridor)} · ${reports.length} report(s)</p>${routeButtons}<p class="train-route-status" aria-live="polite"></p>${cards.join("<hr>")}<p class="popup-note">Marker images are representative; numbers shown on them may differ from the report. Within approximately one mile of a selected rail segment. The actual track is not verified; these are sightings, not live positions.</p></div>`, { maxHeight: 300 })
+        .bindPopup(`<div><strong>${escapeHtml(location.name)}</strong><p>Near ${escapeHtml(corridor)} · ${reports.length} report(s)</p><p class="train-route-status" aria-live="polite"></p>${cards.join("<hr>")}<p class="popup-note">Marker images are representative; numbers shown on them may differ from the report. Within approximately one mile of a selected rail segment. The actual track is not verified; these are sightings, not live positions.</p></div>`, { maxHeight: 300 })
         .addTo(heritageLayer);
       marker.openRoute = element => {
         const status = element.querySelector(".train-route-status");
-        showRoute(status, choices.length === 1 ? () => heritageRoute(choices[0]) : null);
+        showRoute(status, reports.length === 1 && canShowRoute(reports[0]) ? () => heritageRoute(reports[0]) : null);
+        const reportStatuses = element.querySelectorAll(".heritage-report-card .train-route-status");
         element.querySelectorAll("[data-route-choice]").forEach(button => {
-          button.onclick = () => showRoute(status, () => heritageRoute(choices[Number(button.dataset.routeChoice)]));
+          button.onclick = () => {
+            reportStatuses.forEach(item => { item.textContent = ""; });
+            showRoute(button.nextElementSibling, () => heritageRoute(reports[Number(button.dataset.routeChoice)]));
+          };
         });
       };
       reports.forEach((report, index) => {

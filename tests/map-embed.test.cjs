@@ -28,7 +28,7 @@ for (const sighting of nyswSightings) {
   corridor.features.push(segment);
 }
 const heritage = { updated: 'test snapshot', raw: { map: [
-  { lat: 43.1, lon: -75.23, name: 'Utica', reports: [{ loco: 'CSXT1', train: null, spottedOn: 1780000000 }, { loco: 'CSXT2', train: 'M001', spottedOn: 1780000000 }] },
+  { lat: 43.1, lon: -75.23, name: 'Utica', reports: [{ loco: 'CSXT1', train: null, spottedOn: 1780000000 }, { loco: 'CSXT2', train: 'M001', direction: 'East', spottedOn: 1780000000 }] },
   { lat: 40, lon: -80, name: 'Distant', reports: [{ loco: 'OTHER' }] },
   { lat: 43.1, lon: -75.23, name: 'Phase II', reports: [{ loco: 'AMTK145 - Phase II' }] },
   { lat: 43.1, lon: -75.23, name: 'Phase III', reports: [{ loco: 'AMTK160 - Dash 8 Phase III' }] },
@@ -93,6 +93,8 @@ setTimeout(() => {
   }
   assert.match(layers[1].markers[0].content, /CSXT1/);
   assert.match(layers[1].markers[0].content, /CSXT2/);
+  assert.match(layers[1].markers[0].content, /CSXT2[^]*?data-route-choice="1">Show M001<\/button>[^]*?<\/article>/);
+  assert.doesNotMatch(layers[1].markers[0].content, /data-route-choice="0"/);
   assert.match(layers[1].markers[0].content, /Not reported/);
   assert.match(layers[1].markers[0].options.icon.className, /railroad-csx/);
   assert.match(layers[1].markers[0].options.icon.html, /heritage-csx\.png/);
