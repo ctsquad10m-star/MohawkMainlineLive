@@ -40,16 +40,32 @@ jobs:
             pip install -r backend/requirements.txt
           fi
 
+      - name: Set up GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
       - name: Update train data
+        id: refresh
+        continue-on-error: ${{ github.event_name == 'push' }}
         run: python backend/update_once.py
 
+      - name: Reuse published train data for a website update
+        if: steps.refresh.outcome == 'failure' && github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          base="${{ steps.pages.outputs.base_url }}"
+          for name in trains freight heritage_raw heritage-symbol-routes; do
+            file="frontend/data/$name.json"
+            curl --fail --silent --show-error --location --retry 2 --max-time 20 "$base/data/$name.json" --output "$file.tmp"
+            python -m json.tool "$file.tmp" > /dev/null
+            mv "$file.tmp" "$file"
+          done
+
       - name: Look up Heritage Units symbol routes
+        if: steps.refresh.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 2
         run: python backend/heritage/symbol_routes.py
-
-      - name: Set up GitHub Pages
-        uses: actions/configure-pages@v5
 
       - name: Upload website files
         uses: actions/upload-pages-artifact@v4
