@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>UCA TRACKR</title>
   <link rel="stylesheet" href="app-shell.css?v=train-search">
-  <link rel="stylesheet" href="app-preferences.css?v=uca-trackr">
+  <link rel="stylesheet" href="app-preferences.css?v=camera-alerts">
 </head>
 <body>
   <div class="app-shell">
@@ -61,7 +61,7 @@
           </div>
         </article>
       </section>
-      <section id="panel-map" class="app-panel map-panel" aria-label="Live train map"><iframe id="mapFrame" src="map-view.html?v=camera-zoom-9" title="Mohawk Mainline live train map" allow="fullscreen" loading="eager"></iframe></section>
+      <section id="panel-map" class="app-panel map-panel" aria-label="Live train map"><iframe id="mapFrame" src="map-view.html?v=camera-alerts" title="Mohawk Mainline live train map" allow="fullscreen" loading="eager"></iframe></section>
       <section id="panel-trains" class="app-panel trains-panel" aria-labelledby="title-trains" hidden>
         <h1 id="title-trains">Trains</h1>
         <article class="trains-card" aria-labelledby="title-train-log">
@@ -127,10 +127,17 @@
       </section>
     </main>
     <a id="scannerShortcut" class="scanner-shortcut" href="#scanner" hidden aria-label="Return to scanner player"><span aria-hidden="true">◉</span><span>Scanner<small>Return to player</small></span></a>
-    <aside id="heritageAlert" class="heritage-alert" aria-label="Heritage Units alerts" hidden>
-      <p id="heritageAlertText" role="status" aria-atomic="true"></p>
-      <a href="#trains">View trains</a><button id="dismissHeritageAlert" type="button">Dismiss</button>
-    </aside>
+    <div class="app-alerts">
+      <aside id="heritageAlert" class="heritage-alert" aria-label="Heritage Units alerts" hidden>
+        <p id="heritageAlertText" role="status" aria-atomic="true"></p>
+        <a href="#trains">View trains</a><button id="dismissHeritageAlert" type="button">Dismiss</button>
+      </aside>
+      <aside id="cameraApproachAlert" class="heritage-alert" aria-label="Amtrak camera alerts" hidden>
+        <p id="cameraApproachText" role="status" aria-atomic="true"></p>
+        <button id="watchApproachingTrain" type="button">Watch camera</button>
+        <button id="dismissCameraApproach" type="button">Dismiss</button>
+      </aside>
+    </div>
     <nav class="bottom-nav" aria-label="Main navigation">
       <a href="#scanner" data-page="scanner" aria-controls="panel-scanner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v10m-3 0h6M8 14a6 6 0 0 1 8 0M5 11a10 10 0 0 1 14 0"/><circle cx="12" cy="10" r="1"/></svg><span>Scanner</span></a>
       <a href="#cameras" data-page="cameras" aria-controls="panel-cameras"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg><span>Cameras</span></a>
@@ -139,7 +146,7 @@
       <a href="#settings" data-page="settings" aria-controls="panel-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 4l2.8-.2.9 2.7 2.5 1.3-.6 2.7L21 12l-1.4 2.4.6 2.7-2.5 1.3-.9 2.7L14 21l-2 1-2-1-2.8.1-.9-2.7-2.5-1.3.6-2.7L3 12l1.4-2.5-.6-2.7 2.5-1.3.9-2.7L10 4z"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></a>
     </nav>
   </div>
-  <script src="app-cameras.js?v=camera-pins"></script>
+  <script src="app-cameras.js?v=camera-alerts"></script>
   <script src="app-trains.js?v=train-search"></script>
   <script src="app-preferences.js?v=uca-trackr"></script>
   <script src="app-shell.js?v=20261201-cameras"></script>

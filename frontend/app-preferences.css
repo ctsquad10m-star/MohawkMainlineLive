@@ -79,7 +79,8 @@
   text-decoration: none;
   cursor: pointer;
 }
-.heritage-alert { position: absolute; z-index: 8; top: 65px; left: max(8px, calc((100% - 460px) / 2)); width: min(460px, calc(100% - 16px)); padding: 10px; box-shadow: 0 8px 24px #0005; }
+.app-alerts { position: absolute; z-index: 8; top: 65px; left: max(8px, calc((100% - 460px) / 2)); width: min(460px, calc(100% - 16px)); pointer-events: none; }
+.heritage-alert { padding: 10px; margin-bottom: 6px; box-shadow: 0 8px 24px #0005; pointer-events: auto; }
 .heritage-alert p { margin: 0 0 6px; overflow-wrap: anywhere; font-size: 14px; }
 .heritage-alert[hidden], #winterSnow[hidden] { display: none; }
 .bottom-nav a[aria-current="page"], .brand-mark, .scanner-shortcut,

@@ -334,7 +334,7 @@
       const id = JSON.stringify(["amtrak", train.trainID ?? train.trainNum, train.routeName]);
       const bearing = headingBearing(train.heading);
       const preview = bearing === null ? null : { id, number: train.trainNum, position: [train.lon, train.lat], bearing };
-      if (preview) previews.push(preview);
+      if (preview) previews.push({ ...preview, positionTime: Date.parse(train.lastValTS), speed: Number(train.velocity ?? NaN) });
       const previewButton = preview ? '<button type="button" class="fit-route p42-preview-button">View 3D train</button>' : '';
       const marker = L.marker([train.lat, train.lon], { icon: markerIcon("AMTRAK", train.trainNum, "passenger"), keyboard: true, title: `Amtrak ${train.trainNum}` })
         .bindPopup(amtrakPopup(train) + previewButton + '<p class="train-route-status" aria-live="polite"></p>', { maxWidth: 340, minWidth: 265, maxHeight: 260 })
@@ -359,6 +359,7 @@
     }
     trainDirectory.amtrak = entries;
     window.updateAmtrakP42?.(previews);
+    window.notifyAmtrakCameraApproaches?.(previews);
     return trains.length;
   }
 

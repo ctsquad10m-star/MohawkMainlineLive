@@ -27,6 +27,38 @@
     { name: 'Sauquoit', position: [-75.280000, 43.119636] },
     { name: 'Utica Station', position: [-75.223937, 43.104344] },
   ];
+  const compassDirections = ['North', 'North-northeast', 'Northeast', 'East-northeast', 'East', 'East-southeast', 'Southeast', 'South-southeast', 'South', 'South-southwest', 'Southwest', 'West-southwest', 'West', 'West-northwest', 'Northwest', 'North-northwest'];
+
+  function cameraApproaches(trains, now) {
+    const alerts = [];
+    for (const train of trains) {
+      const age = now - train.positionTime;
+      if (!train.number || !Number.isFinite(age) || age < -30_000 || age > 180_000 || train.speed === 0) continue;
+      const [lon, lat] = train.position;
+      const radians = train.bearing * Math.PI / 180;
+      const east = Math.sin(radians), north = Math.cos(radians);
+      for (const camera of cameraLocations) {
+        const dx = (camera.position[0] - lon) * 69 * Math.cos(lat * Math.PI / 180);
+        const dy = (camera.position[1] - lat) * 69;
+        const miles = Math.hypot(dx, dy);
+        if (miles < .15 || miles > 4 || dx * east + dy * north < miles * .8) continue;
+        const travelTime = train.speed > 0 ? miles / train.speed * 3_600_000 : 120_000;
+        const expires = Math.min(now + 180_000, train.positionTime + travelTime);
+        if (expires <= now) continue;
+        alerts.push({
+          id: JSON.stringify([train.id, camera.name]), name: camera.name, number: train.number,
+          direction: compassDirections[Math.round(train.bearing / 22.5) % 16], miles, expires,
+        });
+      }
+    }
+    return alerts.sort((a, b) => a.miles - b.miles);
+  }
+
+  window.notifyAmtrakCameraApproaches = trains => {
+    if (parent === window || document.hidden) return;
+    parent.postMessage({ type: 'mohawk-camera-approaches', alerts: cameraApproaches(trains, Date.now()) },
+      location.origin === 'null' ? '*' : location.origin);
+  };
   function addCameraPins(map) {
     if (parent === window) return;
     const pins = cameraLocations.map(({ name, position }) => {

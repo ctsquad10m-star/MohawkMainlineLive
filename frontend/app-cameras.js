@@ -169,9 +169,58 @@
     document.querySelector('[aria-current="page"]')?.focus();
   });
   const mapFrame = document.getElementById('mapFrame');
+  const approachAlert = document.getElementById('cameraApproachAlert');
+  const approachText = document.getElementById('cameraApproachText');
+  const seenApproaches = new Map();
+  let approach;
+  let approachTimer;
+
+  function dismissApproach() {
+    clearTimeout(approachTimer);
+    approach = undefined;
+    approachAlert.hidden = true;
+    approachText.textContent = '';
+  }
+
+  function showApproachAlert(alerts) {
+    const now = Date.now();
+    if (approach && (approach.expires <= now || !alerts.some(item => item.id === approach.id))) dismissApproach();
+    if (approach || document.hidden) return;
+    for (const [id, expires] of seenApproaches) {
+      if (expires <= now) seenApproaches.delete(id);
+    }
+    const next = alerts.find(item => item.expires > now && !seenApproaches.has(item.id) &&
+      feeds.some((feed, index) => feed.name === item.name && !(onCameraPage && selected.has(index))));
+    if (!next) return;
+    approach = next;
+    seenApproaches.set(next.id, now + 4 * 60 * 60_000);
+    approachAlert.hidden = false;
+    approachText.textContent = `Amtrak ${next.number} is heading ${next.direction.toLowerCase()} toward ${next.name}. Watch it pass on the camera?`;
+    approachTimer = setTimeout(dismissApproach, next.expires - now);
+  }
+
+  document.getElementById('dismissCameraApproach').addEventListener('click', dismissApproach);
+  document.getElementById('watchApproachingTrain').addEventListener('click', () => {
+    if (!approach || approach.expires <= Date.now()) {
+      dismissApproach();
+      return;
+    }
+    const index = feeds.findIndex(feed => feed.name === approach.name);
+    dismissApproach();
+    selected.clear();
+    selected.add(index);
+    miniCamera = autoplayCamera = index;
+    collapsed = false;
+    if (onCameraPage) updatePanel();
+    else location.hash = 'cameras';
+  });
   window.addEventListener('message', event => {
-    if (event.source !== mapFrame.contentWindow || event.origin !== location.origin ||
-        event.data?.type !== 'mohawk-open-camera' || document.documentElement.dataset.appPage !== 'map') return;
+    if (event.source !== mapFrame.contentWindow || event.origin !== location.origin) return;
+    if (event.data?.type === 'mohawk-camera-approaches' && Array.isArray(event.data.alerts)) {
+      showApproachAlert(event.data.alerts);
+      return;
+    }
+    if (event.data?.type !== 'mohawk-open-camera' || document.documentElement.dataset.appPage !== 'map') return;
     const index = feeds.findIndex(feed => feed.name === event.data.name);
     if (index < 0) return;
     miniCamera = autoplayCamera = index;
