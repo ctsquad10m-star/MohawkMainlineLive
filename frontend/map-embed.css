@@ -225,3 +225,27 @@ html, body { height: 100%; }
   outline: 2px solid #14673d;
   outline-offset: 2px;
 }
+
+@media (max-width: 600px) {
+  .train-icon { min-height: 44px; }
+  .rail-badge-round, .rail-badge-round img { width: 27px; height: 27px; }
+  .rail-badge-round svg { width: 22px; height: 22px; }
+  .rail-badge-label { padding: 1px 3px; }
+  .maplibregl-popup-content {
+    width: min(252px, calc(100vw - 52px));
+    padding: 10px 40px 10px 11px;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+  .maplibregl-popup-close-button { min-width: 44px; min-height: 44px; }
+  .popup-title, .amtrak-popup-head h2 { font-size: 14px; }
+  .amtrak-popup-head p, .train-route-status { font-size: 11px; }
+  .popup-note, .map-status-alert { margin-top: 5px; }
+  .amtrak-timing-note, .amtrak-progress { margin-bottom: 7px; }
+  .amtrak-details { padding: 6px 0; margin-bottom: 7px; }
+  .amtrak-stop { padding: 5px 0; }
+  .report-locomotive-image { width: 40px; height: 51px; margin-left: 6px; }
+  .selected-route-city { max-width: 112px; padding: 2px 5px; font-size: 10px; }
+  .map-status-alert { max-width: min(185px, calc(100% - 20px)); padding: 4px 7px; }
+  :is(.train-route-status button, [data-route-choice], .p42-preview-button) { min-height: 44px; }
+}
