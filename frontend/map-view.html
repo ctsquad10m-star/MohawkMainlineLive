@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <title>Mohawk Mainline Live Map</title>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="map-embed.css?v=mobile-compact">
+  <link rel="stylesheet" href="map-embed.css?v=camera-pins">
   <link rel="stylesheet" href="app-preferences.css?v=2">
 </head>
 <body>
@@ -44,6 +44,7 @@
           <div><span class="legend-line corridor"></span> Selected rail corridors (including NYS&amp;W)</div>
           <div><span class="legend-marker amtrak"></span> Live Amtrak train</div>
           <div><span class="legend-marker heritage"></span> Heritage Units report</div>
+          <div>Camera pins appear as you zoom in.</div>
           <div><span class="legend-cluster">2</span> Nearby markers; tap to expand</div>
           <p>Heritage Units markers show reported sightings, not live locations.</p>
         </div>
@@ -52,7 +53,7 @@
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
-  <script src="maplibre-bridge.js?v=route-focus"></script>
+  <script src="maplibre-bridge.js?v=camera-pins"></script>
   <script src="map-embed.js?v=train-search"></script>
 </body>
 </html>

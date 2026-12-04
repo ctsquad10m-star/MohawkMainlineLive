@@ -21,6 +21,37 @@
   let routeEndpoints = [];
   const routeLayer = 'selected-train-route';
   const emptyRoute = { type: 'FeatureCollection', features: [] };
+  const cameraLocations = [
+    { name: 'Fairport', position: [-77.440718, 43.102663] },
+    { name: 'I-481', position: [-76.051801, 43.063381] },
+    { name: 'Sauquoit', position: [-75.280000, 43.119636] },
+    { name: 'Utica Station', position: [-75.223937, 43.104344] },
+  ];
+  function addCameraPins(map) {
+    if (parent === window) return;
+    const pins = cameraLocations.map(({ name, position }) => {
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'map-camera-pin';
+      pin.title = `Watch ${name}`;
+      pin.setAttribute('aria-label', `Watch ${name} in the mini-player`);
+      pin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg>';
+      pin.addEventListener('click', event => {
+        event.stopPropagation();
+        parent.postMessage({ type: 'mohawk-open-camera', name }, location.origin === 'null' ? '*' : location.origin);
+      });
+      return new maplibregl.Marker({ element: pin, anchor: 'center' }).setLngLat(position);
+    });
+    let shown = false;
+    const sync = () => {
+      const visible = map.getZoom() >= 12;
+      if (visible === shown) return;
+      shown = visible;
+      pins.forEach(pin => { if (visible) pin.addTo(map); else pin.remove(); });
+    };
+    map.on('zoom', sync);
+    sync();
+  }
   let activeMarkerGroup;
   let routeFocusId;
   const exitRouteFocus = document.getElementById('exitRouteFocus');
@@ -273,6 +304,7 @@
     map(id, options) {
       const map = new maplibregl.Map({ container: id, style: { version: 8, sources: { base: { type: 'raster', tiles: [baseTile(currentTheme)], tileSize: 256, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] }, center: [-76.1, 43.1], zoom: 8, pitch: 45, maxZoom: options.maxZoom, attributionControl: false });
       map.bridgeReady = false;
+      addCameraPins(map);
       map.on('zoom', () => { if (selectedP42) syncP42Markers(); });
       map.on('click', event => {
         if (event.originalEvent?.target === map.getCanvas()) dismissSelectedRoute(map);
