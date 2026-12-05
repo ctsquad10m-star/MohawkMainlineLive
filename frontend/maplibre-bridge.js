@@ -103,7 +103,7 @@
     const yardArea = [-75.21692, 43.103426285];
     let yardModelRequest;
     function loadYardModel() {
-      yardModelRequest ??= import('./yard-2455.js?v=shop-track').catch(error => {
+      yardModelRequest ??= import('./yard-2455.js?v=c430').catch(error => {
         yardModelRequest = undefined;
         throw error;
       });

@@ -33,6 +33,34 @@ function build2455() {
     const mesh = part(new THREE.CylinderGeometry(radiusEnd,r,vector.length(),8),color,...mid.toArray());
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), vector.normalize());
   }
+  function sectionHull(sections, color) {
+    const vertices = sections.flatMap(([y, outline]) => outline.map(([x, z]) => [x, y, z]));
+    const corners = sections[0][1].length;
+    const indices = [];
+    for (let i = 1; i < corners - 1; i++) {
+      indices.push(0, i, i + 1);
+      const end = vertices.length - corners;
+      indices.push(end, end + i + 1, end + i);
+    }
+    for (let station = 1; station < sections.length; station++) {
+      for (let i = 0; i < corners; i++) {
+        const a = (station - 1) * corners + i;
+        const b = (station - 1) * corners + (i + 1) % corners;
+        indices.push(a, a + corners, b + corners, a, b + corners, b);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices.flat(), 3));
+    geometry.setIndex(indices);
+    const faceted = geometry.toNonIndexed();
+    geometry.dispose();
+    faceted.computeVertexNormals();
+    return part(faceted,color);
+  }
+  const hoodSection = (width, low, top, bevel) => [
+    [-width,low],[width,low],[width,top-bevel],[width-bevel,top],
+    [-width+bevel,top],[-width,top-bevel],
+  ];
   function artwork(width,height,x,y,z,rotation,draw, doubleSided = false) {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -61,34 +89,48 @@ function build2455() {
   }
   const front = [Math.PI/2,Math.PI,0];
   const sideRotation = side => [Math.PI/2,0,side*Math.PI/2,'ZYX'];
+  // The C430 used a 63 ft 1 in coupled length, 40 in wheels and B-B trucks.
   box(3.07,18.32,.36,0,0,1.36,iron);
   box(2.68,16.6,.40,0,-.2,1.02,black);
   box(2.16,6.5,.83,0,-.40,.75,iron);
-  box(1.95,11.70,2.62,0,-2.47,2.84,green);
-  box(1.97,11.73,.32,0,-2.47,3.77,lightGreen);
-  box(1.76,11.77,.19,0,-2.47,4.23,darker);
-  box(2.87,2.37,2.53,0,4.58,2.84,green);
-  box(2.95,2.45,.17,0,4.58,4.19,darker);
-  box(2.57,2.44,.19,0,4.58,4.34,darker);
-  box(2.15,2.47,.13,0,4.58,4.48,green);
-  box(1.93,2.75,1.94,0,7.11,2.49,green);
-  box(1.75,2.79,.14,0,7.11,3.53,lightGreen);
-  artwork(1.93,2.02,0,8.491,2.54,front,(ctx,w,h)=>stripes(ctx,w,h,green,white,-w*.76));
+  sectionHull([[-8.32,hoodSection(.97,1.54,4.49,.18)],
+    [3.40,hoodSection(.97,1.54,4.49,.18)]],green);
+  box(1.59,11.55,.035,0,-2.45,4.50,darker);
+  // Broad aftercooler housing directly behind the cab, with tapered transitions.
+  const cooler = (width, top) => hoodSection(width,3.22,top,.24);
+  sectionHull([[.18,cooler(.96,4.48)],[.89,cooler(1.48,4.72)],
+    [2.85,cooler(1.48,4.72)],[3.40,cooler(1.32,4.61)]],lightGreen);
+  const cabProfile = [[-1.524,1.54],[1.524,1.54],[1.524,3.93],[1.38,4.27],
+    [1.07,4.56],[.62,4.72],[0,4.80],[-.62,4.72],[-1.07,4.56],[-1.38,4.27],[-1.524,3.93]];
+  sectionHull([[3.40,cabProfile],[5.78,cabProfile]],green);
+  const shortHood = (width, top) => hoodSection(width,1.54,top,.16);
+  sectionHull([[5.78,shortHood(.97,3.54)],[8.14,shortHood(.97,3.54)],
+    [8.49,shortHood(.85,3.44)]],green);
+  artwork(1.70,1.88,0,8.496,2.49,front,(ctx,w,h)=>stripes(ctx,w,h,green,white,-w*.76));
   for(const side of [-1,1]){
-    artwork(1.16,.84,side*1.438,4.69,3.52,sideRotation(side),(ctx,w,h)=>{
+    artwork(1.50,.84,side*1.529,4.69,3.52,sideRotation(side),(ctx,w,h)=>{
       ctx.fillStyle=green;ctx.fillRect(0,0,w,h);
       ctx.fillStyle=silver;ctx.fillRect(0,0,w,h);
       ctx.fillStyle=glass;ctx.fillRect(17,17,w-34,h-34);
       ctx.fillStyle=rubber;ctx.fillRect(w*.49,16,12,h-32);
     });
-    artwork(1.05,.68,side*1.439,4.68,2.61,sideRotation(side),(ctx,w,h)=>{
+    artwork(1.05,.68,side*1.529,4.68,2.69,sideRotation(side),(ctx,w,h)=>{
       ctx.fillStyle=green;ctx.fillRect(0,0,w,h);
       ctx.fillStyle=white;ctx.textAlign='center';ctx.font='bold 142px sans-serif';
       ctx.fillText('MHWA',w/2,h*.45);ctx.fillText('2455',w/2,h*.91);
     });
     box(.028,11.62,.09,side*.983,-2.48,2.43,white);
     box(.029,2.75,.09,side*.972,7.11,2.43,white);
-    box(.030,2.37,.09,side*1.438,4.58,2.43,white);
+    box(.030,2.37,.09,side*1.524,4.58,2.43,white);
+    box(.039,1.65,.61,side*1.481,1.87,3.84,darker);
+    for(let louver=0;louver<13;louver++){
+      box(.044,1.61,.026,side*1.505,1.87,3.56+louver*.043,lightGreen);
+    }
+    box(.029,3.55,.65,side*.979,-6.32,3.92,black);
+    for(let louver=0;louver<15;louver++){
+      box(.035,3.50,.024,side*1.001,-6.32,3.62+louver*.041,darker);
+    }
+    for (const y of [-7.47,-6.32,-5.17]) box(.046,.038,.63,side*1.007,y,3.92,silver);
     for(let i=0;i<10;i++){
       const y=-7.89+i*.98;
       box(.022,.90,1.16,side*.987,y,2.30,i%3===0?darker:green);
@@ -109,13 +151,23 @@ function build2455() {
     rod([side*1.43,8.65,2.53],[side*1.48,9,1.17],.039,yellow);
     rod([side*1.5,9,1.17],[side*1.5,9,.47],.035,yellow);
     for(const z of [.47,.72,.98]) box(.46,.37,.055,side*1.29,8.87,z,z===.47?yellow:iron);
-    for(const truck of [-5.9,5.9]){
-      box(.48,2.69,.39,side*.91,truck,.63,iron);
-      for(const axle of [truck-.93,truck+.93]){
-        rod([side*.52,axle,.53],[side*.86,axle,.53],.52,black);
-        rod([side*.86,axle,.53],[side*.94,axle,.53],.45,iron);
-        rod([side*.94,axle,.53],[side*1.05,axle,.53],.17,silver);
-        box(.19,.36,.23,side*1.02,axle,.83,iron);
+    for(const truck of [-5.65,5.65]){
+      // Hi-Ad side frames have a deep central bolster and raised journal ends.
+      box(.26,3.77,.20,side*1.01,truck,1.04,iron);
+      box(.29,1.24,.37,side*1.05,truck,.73,iron);
+      for(const direction of [-1,1]){
+        const axle=truck+direction*1.4224;
+        rod([side*.68,axle,.62],[side*.80,axle,.62],.508,black);
+        rod([side*.80,axle,.62],[side*.84,axle,.62],.43,iron);
+        rod([side*.99,axle,.62],[side*1.13,axle,.62],.185,iron);
+        rod([side*1.13,axle,.62],[side*1.16,axle,.62],.119,'#6b6c68');
+        box(.27,.48,.23,side*1.01,axle,.85,iron);
+        rod([side*1.08,axle,.67],[side*1.08,truck+direction*.58,.89],.074,iron);
+        for(let coil=0;coil<5;coil++){
+          const z=.76+coil*.038;
+          rod([side*1.13,truck+direction*.47,z],[side*1.13,truck+direction*.47,z+.026],.091,'#45484a');
+        }
+        rod([side*1.08,axle+direction*.19,.60],[side*1.10,axle+direction*.33,.91],.034,rust);
       }
     }
     box(.68,.075,.44,side*.66,5.80,3.62,silver);
@@ -127,6 +179,12 @@ function build2455() {
     });
     for(const x of [.42,.66,.9]) rod([side*x,5.80,4.24],[side*x,5.85,4.24],.074,silver);
     rod([side*1.02,9.18,1.25],[side*1.02,9.25,1.25],.135,white);
+    rod([side*.47,8.98,1.01],[side*.65,9.20,.68],.036,rubber);
+    rod([side*.65,9.20,.68],[side*.77,9.31,.74],.036,rubber);
+    rod([side*.28,5.86,3.38],[side*.78,5.89,3.67],.013,silver);
+    rod([side*1.26,-8.91,1.49],[side*1.26,-8.91,2.47],.037,yellow);
+    rod([side*1.26,-8.91,2.47],[side*.47,-8.91,2.47],.036,yellow);
+    for (const z of [.51,.76,1.01]) box(.43,.35,.062,side*1.27,-8.90,z,iron);
   }
   for(const z of [3.97,4.22]){
     rod([0,5.80,z],[0,5.96,z],.136,iron);
@@ -150,12 +208,16 @@ function build2455() {
   box(.42,.40,.28,0,9.32,.77,rust);
   box(.52,.16,.31,0,9.56,.76,rust);
   box(.39,.30,.26,0,-9.26,.77,rust);
-  box(1.10,.57,.26,0,-1.22,4.39,iron);
-  for(const y of [-7.3,-6.62,-5.94]){
-    rod([0,y,4.32],[0,y,4.39],.29,black);
-    for(let slat=-3;slat<=3;slat++) box(.43,.022,.028,0,y+slat*.066,4.40,silver);
+  box(.65,.45,.12,0,-1.22,4.58,iron);
+  box(.43,.27,.08,0,-1.22,4.66,black);
+  for(const y of [-7.33,-6.13]){
+    rod([0,y,4.50],[0,y,4.57],.53,black);
+    for(let slat=-7;slat<=7;slat++) {
+      const offset=slat*.066;
+      box(2*Math.sqrt(.51**2-offset**2),.021,.018,0,y+offset,4.58,silver);
+    }
   }
-  rod([0,4.23,4.56],[0,4.68,4.56],.04,iron,.12);
+  rod([0,4.23,4.81],[0,4.68,4.81],.04,iron,.12);
   for (let y = -13; y <= 13; y += .58) box(2.4,.19,.10,0,y,-.03,'#604e3b');
   for (const x of [-.718,.718]) {
     box(.14,26,.065,x,0,.024,'#51433c');
