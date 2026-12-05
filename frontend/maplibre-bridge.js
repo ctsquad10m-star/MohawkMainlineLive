@@ -26,7 +26,7 @@
         if (map.getLayer(id)) {
           map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
         } else if (visible) {
-          map.addSource(id, { type: 'geojson', data: `data/${id}.geojson?v=1`, maxzoom: 17,
+          map.addSource(id, { type: 'geojson', data: `data/${id}.geojson?v=station-area-2`, maxzoom: 17,
             attribution: '<a href="https://www.cityofutica.com/maps/gis-maps/index" target="_blank" rel="noopener">Utica GIS</a>' });
           map.addLayer({
             id, source: id, type: 'fill-extrusion', minzoom: minZoom,
