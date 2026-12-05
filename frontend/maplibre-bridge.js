@@ -6,6 +6,49 @@
   let reducedEffects = false;
   const baseTile = theme => `https://a.basemaps.cartocdn.com/${theme === 'light' ? 'light_all' : 'dark_all'}/{z}/{x}/{y}.png?key=cb1_28s6_2_927343ab0c211e0b246e6fbf`;
   const whenReady = (map, fn) => map.bridgeReady ? fn() : map.once('load', fn);
+  const stationCenter = [-75.22324, 43.10416];
+  const cityBuildingLayer = 'utica-buildings';
+  const stationDetailLayer = 'utica-station-detail';
+  const stationButton = document.getElementById('viewUtica3D');
+
+  function setupUticaBuildings(map) {
+    const layers = [
+      { id: cityBuildingLayer, minZoom: 14, bounds: [-75.293, 43.064, -75.161, 43.133] },
+      { id: stationDetailLayer, minZoom: 16, bounds: [-75.228, 43.100, -75.219, 43.108] },
+    ];
+    function sync() {
+      if (!map.bridgeReady) return;
+      const view = map.getBounds();
+      for (const { id, minZoom, bounds: [west, south, east, north] } of layers) {
+        const visible = !reducedEffects && map.getPitch() >= 10 && map.getZoom() >= minZoom &&
+          view.getEast() >= west && view.getWest() <= east &&
+          view.getNorth() >= south && view.getSouth() <= north;
+        if (map.getLayer(id)) {
+          map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+        } else if (visible) {
+          map.addSource(id, { type: 'geojson', data: `data/${id}.geojson?v=1`, maxzoom: 17,
+            attribution: '<a href="https://www.cityofutica.com/maps/gis-maps/index" target="_blank" rel="noopener">Utica GIS</a>' });
+          map.addLayer({
+            id, source: id, type: 'fill-extrusion', minzoom: minZoom,
+            paint: {
+              'fill-extrusion-height': ['get', 'h'],
+              'fill-extrusion-base': ['coalesce', ['get', 'b'], 0],
+              'fill-extrusion-color': ['coalesce', ['get', 'c'], '#667889'],
+              'fill-extrusion-opacity': 1,
+            },
+          });
+        }
+      }
+    }
+    whenReady(map, sync);
+    map.on('moveend', sync);
+    stationButton.addEventListener('click', () => {
+      stationButton.closest('details').open = false;
+      map.easeTo({ center: stationCenter, pitch: 57, bearing: -28, zoom: 17.35 });
+    });
+    return sync;
+  }
+  let syncBuildings;
   const boundsFor = geojson => {
     const bounds = new maplibregl.LngLatBounds();
     const visit = value => {
@@ -336,12 +379,13 @@
     map(id, options) {
       const map = new maplibregl.Map({ container: id, style: { version: 8, sources: { base: { type: 'raster', tiles: [baseTile(currentTheme)], tileSize: 256, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] }, center: [-76.1, 43.1], zoom: 8, pitch: 45, maxZoom: options.maxZoom, attributionControl: false });
       map.bridgeReady = false;
+      map.once('load', () => { map.bridgeReady = true; });
+      syncBuildings = setupUticaBuildings(map);
       addCameraPins(map);
       map.on('zoom', () => { if (selectedP42) syncP42Markers(); });
       map.on('click', event => {
         if (event.originalEvent?.target === map.getCanvas()) dismissSelectedRoute(map);
       });
-      map.once('load', () => { map.bridgeReady = true; });
       map.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-right');
       const nativeFit = map.fitBounds.bind(map);
       map.fitBounds = (bounds, opts) => nativeFit(bounds.native || bounds, { padding: 28, pitch: map.getPitch(), duration: 0, ...opts, ...(Array.isArray(opts?.padding) ? {padding: opts.padding[0]} : {}) });
@@ -385,10 +429,12 @@
   window.setMapAppearance = (theme, reduced) => {
     const wasReduced = reducedEffects;
     reducedEffects = reduced;
+    stationButton.disabled = reduced;
     if (reduced && !p42Panel.hidden) closeP42();
     if (reduced !== wasReduced) {
       currentMap.setMaxPitch(reduced ? 0 : 60);
       if (reduced) currentMap.jumpTo({ pitch: 0, bearing: 0 });
+      syncBuildings?.();
     }
     if (theme === currentTheme) return;
     currentTheme = theme;
