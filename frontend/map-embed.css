@@ -173,6 +173,16 @@ html, body { height: 100%; }
 .map-controls-panel { position: absolute; top: calc(100% + 7px); right: 0; width: min(270px, calc(100vw - 20px)); padding: 10px; border: 1px solid #c7eaff65; border-radius: 15px; background: linear-gradient(135deg, #d5efff28, #91c6ef0d), #0e263fe8; box-shadow: inset 0 1px #ffffff35, 0 7px 24px #0008; backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%); }
 .floating-map-controls .map-header { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 #viewUtica3D { grid-column: 1 / -1; }
+.utica-exhibit {
+  border: 1px solid #dfc392;
+  border-radius: 6px;
+  padding: 3px 6px;
+  color: #fff1d8;
+  background: #272721;
+  font: 700 11px/1.25 system-ui, sans-serif;
+  cursor: pointer;
+}
+.utica-exhibit:focus-visible { outline: 2px solid #fff1d8; outline-offset: 2px; }
 .floating-map-controls .map-toolbar { justify-content: flex-start; gap: 4px 12px; padding: 8px 1px 0; }
 .floating-map-controls .map-toolbar label { min-height: 28px; }
 .cluster-hint { display: none; }

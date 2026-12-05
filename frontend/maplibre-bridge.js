@@ -14,11 +14,29 @@
   function setupUticaBuildings(map) {
     const layers = [
       { id: cityBuildingLayer, minZoom: 14, bounds: [-75.293, 43.064, -75.161, 43.133] },
+      { id: 'utica-district-detail', minZoom: 16.4, bounds: [-75.239, 43.096, -75.211, 43.111] },
       { id: stationDetailLayer, minZoom: 16, bounds: [-75.228, 43.100, -75.219, 43.108] },
     ];
+    const exhibit = document.createElement('button');
+    exhibit.type = 'button';
+    exhibit.className = 'utica-exhibit';
+    exhibit.textContent = 'NYC 6721';
+    exhibit.setAttribute('aria-label', 'New York Central 6721 historic display');
+    const exhibitLocation = [-75.223585, 43.104508];
+    const exhibitPin = new maplibregl.Marker({ element: exhibit, anchor: 'bottom', offset: [0, -10] })
+      .setLngLat(exhibitLocation)
+      .setPopup(new maplibregl.Popup({ offset: 26 }).setText('New York Central No. 6721 · 1913 ALCO 0-6-0 steam switcher · Static display'));
+    let exhibitVisible = false;
     function sync() {
       if (!map.bridgeReady) return;
       const view = map.getBounds();
+      const showExhibit = !reducedEffects && map.getPitch() >= 10 && map.getZoom() >= 17 &&
+        view.contains(exhibitLocation);
+      if (showExhibit !== exhibitVisible) {
+        if (showExhibit) exhibitPin.addTo(map);
+        else exhibitPin.remove();
+        exhibitVisible = showExhibit;
+      }
       for (const { id, minZoom, bounds: [west, south, east, north] } of layers) {
         const visible = !reducedEffects && map.getPitch() >= 10 && map.getZoom() >= minZoom &&
           view.getEast() >= west && view.getWest() <= east &&
@@ -26,7 +44,7 @@
         if (map.getLayer(id)) {
           map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
         } else if (visible) {
-          map.addSource(id, { type: 'geojson', data: `data/${id}.geojson?v=station-area-2`, maxzoom: 17,
+          map.addSource(id, { type: 'geojson', data: `data/${id}.geojson?v=utica-district-3`, maxzoom: 17,
             attribution: '<a href="https://www.cityofutica.com/maps/gis-maps/index" target="_blank" rel="noopener">Utica GIS</a>' });
           map.addLayer({
             id, source: id, type: 'fill-extrusion', minzoom: minZoom,
