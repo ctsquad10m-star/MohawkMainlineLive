@@ -45,10 +45,15 @@
             const offset = (bay + .5) * length / bays - .55;
             const windowX = x + dx * offset - dy * outside;
             const windowY = y + dy * offset + dx * outside;
-            for (let sill = 1.3; sill + 1.15 < h; sill += 2.9) {
+            for (let sill = 1.15; sill + 1.15 < h; sill += 2.9) {
               rectangle(windowX, windowY, dx, dy, 1.1, .20, sill, sill + 1.15, '#314953');
+              if (length >= 13) rectangle(windowX - dx * .12, windowY - dy * .12,
+                dx, dy, 1.34, .22, sill - .12, sill, '#b4ac9d');
             }
           }
+          const trimOffset = signedArea > 0 ? -.15 : .01;
+          if (length >= 8) rectangle(x - dy * trimOffset, y + dx * trimOffset,
+            dx, dy, length, .14, h - .23, h + .03, '#aaa496');
         }
         if (!longestEdge || holes.length) continue;
         // Keep equipment on the roof even on irregular footprints.
@@ -73,6 +78,9 @@
           rectangle(roofX, roofY, dx, dy, width, depth, h, h + .35, '#535452');
           rectangle(roofX + dx * width * .2, roofY + dy * width * .2, dx, dy, width * .6, depth,
             h + .35, h + (largeRoof ? 1.05 : .85), largeRoof ? '#abab9f' : c);
+          if (largeRoof) rectangle(roofX + dx * width * .38 - dy * depth * .26,
+            roofY + dy * width * .38 + dx * depth * .26, dx, dy, width * .25, depth * .48,
+            h + 1.05, h + 1.22, '#535c5c');
         }
       }
     }
@@ -85,20 +93,40 @@
       { id: 'utica-district-detail', minZoom: 16.4, bounds: [-75.239, 43.096, -75.211, 43.111] },
       { id: stationDetailLayer, minZoom: 16, bounds: [-75.228, 43.100, -75.219, 43.108] },
     ];
-    const exhibit = document.createElement('button');
-    exhibit.type = 'button';
-    exhibit.className = 'utica-exhibit';
-    exhibit.textContent = 'NYC 6721';
-    exhibit.setAttribute('aria-label', 'New York Central 6721 historic display');
-    const exhibitLocation = [-75.223585, 43.104508];
-    const exhibitPin = new maplibregl.Marker({ element: exhibit, anchor: 'bottom', offset: [0, -10] })
-      .setLngLat(exhibitLocation)
-      .setPopup(new maplibregl.Popup({ offset: 26 }).setText('New York Central No. 6721 · 1913 ALCO 0-6-0 steam switcher · Static display'));
-    let exhibitVisible = false;
     const neighborhoodId = 'utica-neighborhood-detail';
+    const transportId = 'utica-transport';
     const buildingsUrl = 'data/utica-buildings.geojson?v=utica-neighborhoods';
     let buildings;
     let loadingBuildings = false;
+    function syncTransport(view) {
+      const visible = !reducedEffects && map.getPitch() >= 10 && map.getZoom() >= 15 &&
+        view.getEast() >= -75.293 && view.getWest() <= -75.161 &&
+        view.getNorth() >= 43.064 && view.getSouth() <= 43.133;
+      const ids = [transportId + '-streets', transportId + '-rail', transportId + '-bridges'];
+      if (map.getSource(transportId)) {
+        for (const id of ids) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+        return;
+      }
+      if (!visible) return;
+      map.addSource(transportId, { type: 'geojson', data: 'data/utica-transport.geojson?v=1', maxzoom: 17,
+        attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' });
+      const beneathBuildings = map.getLayer(cityBuildingLayer) ? cityBuildingLayer : undefined;
+      map.addLayer({ id: ids[0], source: transportId, type: 'line', minzoom: 15,
+        filter: ['in', ['get', 'kind'], ['literal', ['main-road', 'street']]],
+        paint: { 'line-color': ['match', ['get', 'kind'], 'main-road', '#515d65', '#38454d'],
+          'line-width': ['interpolate', ['exponential', 2], ['zoom'], 15, 1.25, 20, 22],
+          'line-opacity': .80 },
+        layout: { 'line-cap': 'round', 'line-join': 'round' } }, beneathBuildings);
+      map.addLayer({ id: ids[1], source: transportId, type: 'line', minzoom: 15,
+        filter: ['in', ['get', 'kind'], ['literal', ['track', 'old-track']]],
+        paint: { 'line-color': ['match', ['get', 'kind'], 'old-track', '#817160', '#ad9c85'],
+          'line-width': ['interpolate', ['exponential', 2], ['zoom'], 15, .85, 20, 9],
+          'line-opacity': .86 } }, beneathBuildings);
+      map.addLayer({ id: ids[2], source: transportId, type: 'fill-extrusion', minzoom: 15,
+        filter: ['==', ['geometry-type'], 'Polygon'],
+        paint: { 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'],
+          'fill-extrusion-color': ['get', 'c'] } });
+    }
     function syncNeighborhood(view) {
       const visible = !reducedEffects && map.getPitch() >= 10 && map.getZoom() >= 17 &&
         view.getEast() >= -75.293 && view.getWest() <= -75.161 &&
@@ -134,13 +162,6 @@
     function sync() {
       if (!map.bridgeReady) return;
       const view = map.getBounds();
-      const showExhibit = !reducedEffects && map.getPitch() >= 10 && map.getZoom() >= 17 &&
-        view.contains(exhibitLocation);
-      if (showExhibit !== exhibitVisible) {
-        if (showExhibit) exhibitPin.addTo(map);
-        else exhibitPin.remove();
-        exhibitVisible = showExhibit;
-      }
       for (const { id, minZoom, bounds: [west, south, east, north] } of layers) {
         const visible = !reducedEffects && map.getPitch() >= 10 && map.getZoom() >= minZoom &&
           view.getEast() >= west && view.getWest() <= east &&
@@ -148,7 +169,7 @@
         if (map.getLayer(id)) {
           map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
         } else if (visible) {
-          map.addSource(id, { type: 'geojson', data: id === cityBuildingLayer ? buildingsUrl : `data/${id}.geojson?v=utica-district-3`, maxzoom: 17,
+          map.addSource(id, { type: 'geojson', data: id === cityBuildingLayer ? buildingsUrl : `data/${id}.geojson?v=utica-city-detail`, maxzoom: 17,
             attribution: '<a href="https://www.cityofutica.com/maps/gis-maps/index" target="_blank" rel="noopener">Utica GIS</a>' });
           map.addLayer({
             id, source: id, type: 'fill-extrusion', minzoom: minZoom,
@@ -161,6 +182,7 @@
           });
         }
       }
+      syncTransport(view);
       syncNeighborhood(view);
     }
     whenReady(map, sync);
