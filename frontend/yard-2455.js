@@ -1,7 +1,8 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
 import { createLocomotiveLayer } from './p42-preview.js?v=yard-shared';
 
-export const trackEnds = [[-75.2145355, 43.1036633], [-75.2138249, 43.1034978]];
+// West approach to the engine shop, on OpenStreetMap way 90869451.
+const trackEnds = [[-75.2167333, 43.1033807], [-75.2171067, 43.10347187]];
 export const yardPosition = trackEnds[0].map((value, i) => (value + trackEnds[1][i]) / 2);
 const bearing = Math.atan2(
   (trackEnds[1][0] - trackEnds[0][0]) * Math.cos(yardPosition[1] * Math.PI / 180),

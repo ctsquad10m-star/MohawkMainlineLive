@@ -100,10 +100,10 @@
     let buildings;
     let loadingBuildings = false;
     const yardLayer = 'utica-yard-2455';
-    const yardArea = [-75.21418, 43.10358];
+    const yardArea = [-75.21692, 43.103426285];
     let yardModelRequest;
     function loadYardModel() {
-      yardModelRequest ??= import('./yard-2455.js?v=1').catch(error => {
+      yardModelRequest ??= import('./yard-2455.js?v=shop-track').catch(error => {
         yardModelRequest = undefined;
         throw error;
       });
