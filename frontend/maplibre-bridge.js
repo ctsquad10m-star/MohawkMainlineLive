@@ -10,6 +10,7 @@
   const cityBuildingLayer = 'utica-buildings';
   const stationDetailLayer = 'utica-station-detail';
   const stationButton = document.getElementById('viewUtica3D');
+  const yardButton = document.getElementById('viewYard2455');
 
   function nearbyBuildingDetails(buildings, view) {
     const features = [];
@@ -98,6 +99,26 @@
     const buildingsUrl = 'data/utica-buildings.geojson?v=utica-neighborhoods';
     let buildings;
     let loadingBuildings = false;
+    const yardLayer = 'utica-yard-2455';
+    const yardArea = [-75.21418, 43.10358];
+    let yardModelRequest;
+    function loadYardModel() {
+      yardModelRequest ??= import('./yard-2455.js?v=1').catch(error => {
+        yardModelRequest = undefined;
+        throw error;
+      });
+      return yardModelRequest;
+    }
+    let mountingYardModel = false;
+    function syncYard(view) {
+      if (reducedEffects || map.getPitch() < 10 || map.getZoom() < 17.5 || !view.contains(yardArea) ||
+        mountingYardModel || map.getLayer(yardLayer)) return;
+      mountingYardModel = true;
+      loadYardModel().then(model => map.addLayer(model.createYard2455Layer(
+        current => !reducedEffects && current.getPitch() >= 10 && current.getBounds().contains(yardArea),
+      ))).catch(error => console.warn('Utica yard model unavailable', error))
+        .finally(() => { mountingYardModel = false; });
+    }
     function syncTransport(view) {
       const visible = !reducedEffects && map.getPitch() >= 10 && map.getZoom() >= 15 &&
         view.getEast() >= -75.293 && view.getWest() <= -75.161 &&
@@ -184,12 +205,17 @@
       }
       syncTransport(view);
       syncNeighborhood(view);
+      syncYard(view);
     }
     whenReady(map, sync);
     map.on('moveend', sync);
     stationButton.addEventListener('click', () => {
       stationButton.closest('details').open = false;
       map.easeTo({ center: stationCenter, pitch: 57, bearing: -28, zoom: 17.35 });
+    });
+    yardButton.addEventListener('click', () => {
+      yardButton.closest('details').open = false;
+      map.easeTo({ center: yardArea, zoom: 21.4, pitch: 58, bearing: 165 });
     });
     return sync;
   }
@@ -522,7 +548,7 @@
   }
   window.L = {
     map(id, options) {
-      const map = new maplibregl.Map({ container: id, style: { version: 8, sources: { base: { type: 'raster', tiles: [baseTile(currentTheme)], tileSize: 256, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] }, center: [-76.1, 43.1], zoom: 8, pitch: 45, maxZoom: options.maxZoom, attributionControl: false });
+      const map = new maplibregl.Map({ container: id, style: { version: 8, sources: { base: { type: 'raster', tiles: [baseTile(currentTheme)], tileSize: 256, maxzoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] }, center: [-76.1, 43.1], zoom: 8, pitch: 45, maxZoom: Math.max(22, options.maxZoom ?? 0), attributionControl: false });
       map.bridgeReady = false;
       map.once('load', () => { map.bridgeReady = true; });
       syncBuildings = setupUticaBuildings(map);

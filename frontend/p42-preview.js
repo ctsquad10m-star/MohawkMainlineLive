@@ -205,11 +205,15 @@ function model() {
 }
 
 export function createP42Layer(initialTrain) {
+  return createLocomotiveLayer({ id: layerId, initialTrain, buildModel: model, minZoom: consistMinZoom, modelScale: consistScale });
+}
+
+export function createLocomotiveLayer({ id, initialTrain, buildModel, minZoom, modelScale = 1, shouldRender = () => true }) {
   let train = initialTrain, scene, camera, renderer, locomotive, map;
   const transform = new THREE.Matrix4(), rotation = new THREE.Matrix4();
   const translation = new THREE.Vector3(), scale = new THREE.Vector3();
   return {
-    id: layerId, type: 'custom', renderingMode: '3d',
+    id, type: 'custom', renderingMode: '3d',
     update(nextTrain) {
       train = nextTrain;
       map?.triggerRepaint();
@@ -218,7 +222,7 @@ export function createP42Layer(initialTrain) {
       map = nextMap;
       camera = new THREE.Camera();
       scene = new THREE.Scene();
-      locomotive = model();
+      locomotive = buildModel();
       scene.add(locomotive, new THREE.HemisphereLight(0xf2f8ff, 0x8d98a7, 1.8));
       const sun = new THREE.DirectionalLight(0xffffff, 2.7);
       sun.position.set(25, 18, 40);
@@ -227,9 +231,9 @@ export function createP42Layer(initialTrain) {
       renderer.autoClear = false;
     },
     render(gl, args) {
-      if (map.getZoom() < consistMinZoom) return;
+      if (map.getZoom() < minZoom || !shouldRender(map)) return;
       const point = window.maplibregl.MercatorCoordinate.fromLngLat(train.position);
-      const units = point.meterInMercatorCoordinateUnits() * consistScale;
+      const units = point.meterInMercatorCoordinateUnits() * modelScale;
       camera.projectionMatrix.fromArray(args.defaultProjectionData.mainMatrix);
       transform.makeTranslation(translation.set(point.x, point.y, point.z));
       transform.scale(scale.set(units, -units, units));
