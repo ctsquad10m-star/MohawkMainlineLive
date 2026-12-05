@@ -11,6 +11,74 @@
   const stationDetailLayer = 'utica-station-detail';
   const stationButton = document.getElementById('viewUtica3D');
 
+  function nearbyBuildingDetails(buildings, view) {
+    const features = [];
+    const xScale = 81400;
+    const yScale = 111100;
+    for (const { geometry, properties: { h, c } } of buildings.features) {
+      const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+      const [lon, lat] = polygons[0][0][0];
+      if (!view.contains([lon, lat])) continue;
+      // The station district already has its own close-up geometry.
+      if (lon > -75.239 && lon < -75.211 && lat > 43.096 && lat < 43.111) continue;
+      for (const [ring, ...holes] of polygons) {
+        const points = ring.map(([x, y]) => [(x - lon) * xScale, (y - lat) * yScale]);
+        const signedArea = points.slice(1).reduce((sum, [x, y], i) =>
+          sum + points[i][0] * y - points[i][1] * x, 0);
+        let longestEdge;
+        function rectangle(x, y, dx, dy, width, depth, b, top, color) {
+          const corners = [[0, 0], [width, 0], [width, depth], [0, depth], [0, 0]]
+            .map(([u, v]) => [lon + (x + u * dx - v * dy) / xScale, lat + (y + u * dy + v * dx) / yScale]);
+          features.push({ type: 'Feature', properties: { b, h: top, c: color },
+            geometry: { type: 'Polygon', coordinates: [corners] } });
+        }
+        for (let i = 1; i < points.length; i++) {
+          const [x, y] = points[i - 1];
+          const [endX, endY] = points[i];
+          const length = Math.hypot(endX - x, endY - y);
+          if (length < 4) continue;
+          const dx = (endX - x) / length, dy = (endY - y) / length;
+          if (!longestEdge || length > longestEdge.length) longestEdge = { x, y, dx, dy, length };
+          const outside = signedArea > 0 ? -.24 : .04;
+          const bays = Math.min(12, Math.floor(length / 3));
+          for (let bay = 0; bay < bays; bay++) {
+            const offset = (bay + .5) * length / bays - .55;
+            const windowX = x + dx * offset - dy * outside;
+            const windowY = y + dy * offset + dx * outside;
+            for (let sill = 1.3; sill + 1.15 < h; sill += 2.9) {
+              rectangle(windowX, windowY, dx, dy, 1.1, .20, sill, sill + 1.15, '#314953');
+            }
+          }
+        }
+        if (!longestEdge || holes.length) continue;
+        // Keep equipment on the roof even on irregular footprints.
+        const { x, y, dx, dy, length } = longestEdge;
+        const inward = signedArea > 0 ? 1 : -1;
+        const width = Math.min(length * .28, 6);
+        const depth = Math.min(length * .14, 3);
+        const start = (length - width) / 2;
+        const offset = inward > 0 ? .65 : -.65 - depth;
+        const roofX = x + dx * start - dy * offset, roofY = y + dy * start + dx * offset;
+        const fits = [[0,0],[width,0],[width,depth],[0,depth],[width/2,depth/2]].every(([u, v]) => {
+          const px = roofX + u * dx - v * dy, py = roofY + u * dy + v * dx;
+          let inside = false;
+          for (let i = 1; i < points.length; i++) {
+            const [a, b] = points[i - 1], [d, e] = points[i];
+            if ((b > py) !== (e > py) && px < (d - a) * (py - b) / (e - b) + a) inside = !inside;
+          }
+          return inside;
+        });
+        if (fits) {
+          const largeRoof = length >= 17;
+          rectangle(roofX, roofY, dx, dy, width, depth, h, h + .35, '#535452');
+          rectangle(roofX + dx * width * .2, roofY + dy * width * .2, dx, dy, width * .6, depth,
+            h + .35, h + (largeRoof ? 1.05 : .85), largeRoof ? '#abab9f' : c);
+        }
+      }
+    }
+    return { type: 'FeatureCollection', features };
+  }
+
   function setupUticaBuildings(map) {
     const layers = [
       { id: cityBuildingLayer, minZoom: 14, bounds: [-75.293, 43.064, -75.161, 43.133] },
@@ -27,6 +95,42 @@
       .setLngLat(exhibitLocation)
       .setPopup(new maplibregl.Popup({ offset: 26 }).setText('New York Central No. 6721 · 1913 ALCO 0-6-0 steam switcher · Static display'));
     let exhibitVisible = false;
+    const neighborhoodId = 'utica-neighborhood-detail';
+    const buildingsUrl = 'data/utica-buildings.geojson?v=utica-neighborhoods';
+    let buildings;
+    let loadingBuildings = false;
+    function syncNeighborhood(view) {
+      const visible = !reducedEffects && map.getPitch() >= 10 && map.getZoom() >= 17 &&
+        view.getEast() >= -75.293 && view.getWest() <= -75.161 &&
+        view.getNorth() >= 43.064 && view.getSouth() <= 43.133;
+      const source = map.getSource(neighborhoodId);
+      if (!visible) {
+        if (source) map.setLayoutProperty(neighborhoodId, 'visibility', 'none');
+        return;
+      }
+      if (!buildings) {
+        if (loadingBuildings) return;
+        loadingBuildings = true;
+        fetch(buildingsUrl).then(response => {
+          if (!response.ok) throw new Error('Utica building footprints unavailable');
+          return response.json();
+        }).then(data => {
+          buildings = data;
+          sync();
+        }).catch(error => console.warn(error)).finally(() => { loadingBuildings = false; });
+        return;
+      }
+      const data = nearbyBuildingDetails(buildings, view);
+      if (source) {
+        source.setData(data);
+        map.setLayoutProperty(neighborhoodId, 'visibility', 'visible');
+      } else {
+        map.addSource(neighborhoodId, { type: 'geojson', data, maxzoom: 17 });
+        map.addLayer({ id: neighborhoodId, source: neighborhoodId, type: 'fill-extrusion', minzoom: 17,
+          paint: { 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'],
+            'fill-extrusion-color': ['get', 'c'] } });
+      }
+    }
     function sync() {
       if (!map.bridgeReady) return;
       const view = map.getBounds();
@@ -44,7 +148,7 @@
         if (map.getLayer(id)) {
           map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
         } else if (visible) {
-          map.addSource(id, { type: 'geojson', data: `data/${id}.geojson?v=utica-district-3`, maxzoom: 17,
+          map.addSource(id, { type: 'geojson', data: id === cityBuildingLayer ? buildingsUrl : `data/${id}.geojson?v=utica-district-3`, maxzoom: 17,
             attribution: '<a href="https://www.cityofutica.com/maps/gis-maps/index" target="_blank" rel="noopener">Utica GIS</a>' });
           map.addLayer({
             id, source: id, type: 'fill-extrusion', minzoom: minZoom,
@@ -57,6 +161,7 @@
           });
         }
       }
+      syncNeighborhood(view);
     }
     whenReady(map, sync);
     map.on('moveend', sync);
