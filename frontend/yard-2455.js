@@ -100,18 +100,28 @@ function build2455() {
   const cooler = (width, top) => hoodSection(width,3.22,top,.24);
   sectionHull([[.18,cooler(.96,4.48)],[.89,cooler(1.48,4.72)],
     [2.85,cooler(1.48,4.72)],[3.40,cooler(1.32,4.61)]],lightGreen);
-  const cabProfile = [[-1.524,1.54],[1.524,1.54],[1.524,3.93],[1.38,4.27],
-    [1.07,4.56],[.62,4.72],[0,4.80],[-.62,4.72],[-1.07,4.56],[-1.38,4.27],[-1.524,3.93]];
-  sectionHull([[3.40,cabProfile],[5.78,cabProfile]],green);
+  // GB&W 315's cab has an arched roof with the shoulders blending into the side sheets.
+  function cabProfile(width, crown) {
+    const shoulder = 3.92;
+    const arch = Array.from({ length: 33 }, (_, i) => {
+      const angle = i * Math.PI / 32;
+      return [width * Math.cos(angle), shoulder + (crown - shoulder) * Math.sin(angle)];
+    });
+    return [[-width,1.54],[width,1.54],...arch];
+  }
+  sectionHull([[3.40,cabProfile(1.44,4.72)],[3.43,cabProfile(1.494,4.774)],
+    [3.48,cabProfile(1.524,4.80)],[5.67,cabProfile(1.524,4.80)],
+    [5.72,cabProfile(1.509,4.787)],[5.76,cabProfile(1.48,4.756)],
+    [5.78,cabProfile(1.44,4.72)]],green);
   const shortHood = (width, top) => hoodSection(width,1.54,top,.16);
   sectionHull([[5.78,shortHood(.97,3.54)],[8.14,shortHood(.97,3.54)],
     [8.49,shortHood(.85,3.44)]],green);
   artwork(1.70,1.88,0,8.496,2.49,front,(ctx,w,h)=>stripes(ctx,w,h,green,white,-w*.76));
   for(const side of [-1,1]){
     artwork(1.50,.84,side*1.529,4.69,3.52,sideRotation(side),(ctx,w,h)=>{
-      ctx.fillStyle=green;ctx.fillRect(0,0,w,h);
-      ctx.fillStyle=silver;ctx.fillRect(0,0,w,h);
-      ctx.fillStyle=glass;ctx.fillRect(17,17,w-34,h-34);
+      ctx.fillStyle=silver;ctx.beginPath();ctx.roundRect(1,1,w-2,h-2,38);ctx.fill();
+      ctx.fillStyle=rubber;ctx.beginPath();ctx.roundRect(11,11,w-22,h-22,31);ctx.fill();
+      ctx.fillStyle=glass;ctx.beginPath();ctx.roundRect(18,18,w-36,h-36,25);ctx.fill();
       ctx.fillStyle=rubber;ctx.fillRect(w*.49,16,12,h-32);
     });
     artwork(1.05,.68,side*1.529,4.68,2.69,sideRotation(side),(ctx,w,h)=>{
@@ -170,10 +180,14 @@ function build2455() {
         rod([side*1.08,axle+direction*.19,.60],[side*1.10,axle+direction*.33,.91],.034,rust);
       }
     }
-    box(.68,.075,.44,side*.66,5.80,3.62,silver);
-    box(.61,.083,.36,side*.66,5.813,3.62,glass);
+    artwork(.72,.49,side*.66,5.801,3.62,front,(ctx,w,h)=>{
+      ctx.fillStyle=silver;ctx.beginPath();ctx.roundRect(1,1,w-2,h-2,60);ctx.fill();
+      ctx.fillStyle=rubber;ctx.beginPath();ctx.roundRect(19,19,w-38,h-38,48);ctx.fill();
+      ctx.fillStyle=glass;ctx.beginPath();ctx.roundRect(28,28,w-56,h-56,40);ctx.fill();
+    });
     artwork(.83,.28,side*.68,5.82,3.98,front,(ctx,w,h)=>{
-      ctx.fillStyle=black;ctx.fillRect(0,0,w,h);
+      ctx.fillStyle=rubber;ctx.beginPath();ctx.roundRect(1,1,w-2,h-2,36);ctx.fill();
+      ctx.fillStyle=black;ctx.beginPath();ctx.roundRect(10,10,w-20,h-20,29);ctx.fill();
       ctx.fillStyle=white;ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.font='bold 139px sans-serif';ctx.fillText('2455',w/2,h/2);
     });
