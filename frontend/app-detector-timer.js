@@ -8,6 +8,14 @@
   const feedback = document.getElementById('detectorFeedback');
   const reports = document.getElementById('detectorReports');
   const dock = document.getElementById('detectorDock');
+  const speedSlider = document.getElementById('detectorSpeed');
+  const speedValue = document.getElementById('detectorSpeedValue');
+  function showSpeed() {
+    speedValue.value = speedSlider.value + ' mph';
+    speedSlider.setAttribute('aria-valuetext', speedValue.value);
+  }
+  speedSlider.addEventListener('input', showSpeed);
+  showSpeed();
   let data, map, mapReady = false, selectedPage = location.hash.slice(1);
   let state = { reports: [], history: [] };
   let markers = new Map();
@@ -47,23 +55,18 @@
   function chooseDetector() {
     const detector = data.detectors.find(d => d.id === select.value);
     for (const [id,pin] of pins) pin.setAttribute('aria-pressed', String(id === select.value));
-    const direction = detector.mp < core.stationMp ? 'Westbound' : 'Eastbound';
-    feedback.textContent = direction + ' toward Utica · ' + Math.abs(detector.mp-core.stationMp).toFixed(1) +
+    feedback.textContent = 'Toward Utica · ' + Math.abs(detector.mp-core.stationMp).toFixed(1) +
       ' rail miles · supplied pin is about ' + detector.offsetMiles + ' mi from the mapped corridor. Verify the detector location.';
-    document.getElementById('detectorDirection').options[0].textContent = direction + ' toward Utica';
-    document.getElementById('detectorDirection').options[1].textContent =
-      (direction === 'Westbound' ? 'Eastbound' : 'Westbound') + ' away from Utica';
   }
   function render() {
     if (!data) return;
     reports.innerHTML = state.reports.length ? state.reports.map((report, index) => {
       const detector = detectorFor(report), color = colors[index];
       return '<article class="detector-report" style="--timer-color:' + color + '"><h2>' +
-        escape(detector.name) + ' · Track ' + escape(report.track) + '</h2><p>QC ' + detector.mp.toFixed(1) + ' → Utica QC 237.5 · ' +
-        (detector.mp < core.stationMp ? 'Westbound' : 'Eastbound') + '</p><strong data-countdown="' + escape(report.id) + '">' +
+        escape(detector.name) + ' · Track ' + escape(report.track) + '</h2><p>QC ' + detector.mp.toFixed(1) + ' → Utica QC 237.5' + '</p><strong data-countdown="' + escape(report.id) + '">' +
         countdown(report) + '</strong><progress max="1" value="' + core.progress(report) + '" aria-label="Estimated progress"></progress><p>' +
         escape(report.basis) + ' · ' + report.speedEstimate.toFixed(1) + ' mph' + (report.sampleCount ? ' · ' + report.sampleCount + ' confirmed passes' : '') +
-        '</p><p data-arrival="' + escape(report.id) + '"></p><p>Heard ' + localTime(report.started) + ' · ' +
+        '</p><p data-arrival="' + escape(report.id) + '"></p><p>' +
         (report.axles ? report.axles + ' axles' : 'Axles unspecified') + '</p>' +
         (report.notes ? '<p>' + escape(report.notes) + '</p>' : '') +
         '<div class="report-actions"><button data-action="pause" data-id="' + escape(report.id) + '">' +
@@ -109,7 +112,11 @@
       if (!marker) {
         const el = document.createElement('div');
         el.className = 'detector-train';
-        el.textContent = '🚆';
+        const image = document.createElement('img');
+        image.src = 'images/heritage-default.png';
+        image.alt = '';
+        image.width = 26; image.height = 32;
+        el.append(image);
         el.setAttribute('role', 'img');
         el.setAttribute('aria-label', detectorFor(report).name + ', track ' + report.track + ', estimated train location');
         marker = new maplibregl.Marker({element:el}).setLngLat(detectorFor(report).route[0]).addTo(map);
@@ -121,21 +128,17 @@
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (!data || state.reports.length >= 5 || !form.reportValidity()) return;
-    if (document.getElementById('detectorDirection').value === 'away') {
-      feedback.textContent = 'This train is heading away from Utica. Select a train heading toward the station to start an arrival timer.';
-      return;
-    }
     const detector = data.detectors.find(d => d.id === select.value);
     const speed = Number(document.getElementById('detectorSpeed').value) || null;
     const report = {id:crypto.randomUUID(),detector:detector.id,mp:detector.mp,
-      track:document.getElementById('detectorTrack').value,speed,
+      track:document.getElementById('detectorTrack').value,speed,maxSpeed:79,
       axles:Number(document.getElementById('detectorAxles').value)||null,
       notes:document.getElementById('detectorNotes').value.trim(),
-      started:Date.now()-Number(document.getElementById('detectorAge').value)*60000};
+      started:Date.now()};
     report.observedAt = report.started;
     const estimate = core.estimate(report,state.history);
     Object.assign(report,{duration:estimate.duration,earliest:estimate.earliest,latest:estimate.latest,
-      speedEstimate:estimate.speed,basis:estimate.basis,sampleCount:estimate.samples});
+      speedEstimate:estimate.speed,basis:'Selected speed',sampleCount:0});
     state.reports.push(report);
     save(); render();
     feedback.textContent = state.reports.length === 5 ? 'Five timers active. Remove or confirm a pass to add another.' : 'Timer started. The moving train shows estimated progress.';
@@ -189,12 +192,13 @@
         map.addLayer({id:'timer-links',source:'detectors',type:'line',filter:['==',['get','kind'],'link'],paint:{'line-color':'#bfcbd6','line-width':2,'line-dasharray':[2,2]}});
         data.detectors.forEach(d=>{
           const el=document.createElement('button');el.type='button';el.className='detector-pin';
-          el.textContent='DD';
+          el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21 10 3m6 18L14 3M9 8h6M8.5 13h7M8 18h8M4 8a7 7 0 0 0 0 8m16-8a7 7 0 0 1 0 8"/></svg>';
           el.setAttribute('aria-label',d.name+' detector, QC '+d.mp.toFixed(1));
           el.title=d.name+' · QC '+d.mp.toFixed(1);
           const label=document.createElement('span');label.textContent=el.title;el.append(label);
-          el.addEventListener('click',()=>{select.value=d.id;chooseDetector();form.scrollIntoView({behavior:'auto',block:'nearest'});document.getElementById('detectorTrack').focus({preventScroll:true});});
-          new maplibregl.Marker({element:el}).setLngLat(d.position).addTo(map);pins.set(d.id,el);
+          el.addEventListener('click',()=>{select.value=d.id;chooseDetector();document.getElementById('detectorTrack').focus({preventScroll:true});});
+          const anchor=document.createElement('div');anchor.className='detector-anchor';anchor.append(el);
+          new maplibregl.Marker({element:anchor,draggable:false}).setLngLat(d.position).addTo(map);pins.set(d.id,el);
         });
         const station=document.createElement('div');station.className='detector-station';station.textContent='Utica · QC 237.5';
         new maplibregl.Marker({element:station}).setLngLat(data.station.position).addTo(map);

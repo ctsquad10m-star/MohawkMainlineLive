@@ -7,7 +7,7 @@
   <title>UCA TRACKR</title>
   <link rel="stylesheet" href="app-shell.css?v=train-search">
   <link rel="stylesheet" href="app-preferences.css?v=camera-alerts">
-  <link rel="stylesheet" href="detector-timer.css?v=1">
+  <link rel="stylesheet" href="detector-timer.css?v=slider">
 </head>
 <body>
   <div class="app-shell">
@@ -25,17 +25,15 @@
         <form id="detectorForm" class="detector-form">
           <label>Detector<select id="detectorSelect" required></select></label>
           <label>Track<select id="detectorTrack" required><option value="">Choose track</option><option>1</option><option>2</option><option>Other</option></select></label>
-          <label>Direction<select id="detectorDirection"><option value="toward">Toward Utica</option><option value="away">Away from Utica</option></select></label>
-          <label>Speed · mph<input id="detectorSpeed" type="number" min="1" max="125" step="1" placeholder="Optional"></label>
+          <label class="detector-speed">Planning speed <output id="detectorSpeedValue" for="detectorSpeed">35 mph</output><input id="detectorSpeed" type="range" min="5" max="79" step="1" value="35" aria-describedby="detectorSpeedHelp"><span id="detectorSpeedHelp">5–79 mph · choose the reported speed or your estimate. Local limits vary.</span></label>
           <label>Axles<input id="detectorAxles" type="number" min="1" max="2000" step="1" placeholder="Optional"></label>
-          <label>Heard · minutes ago<input id="detectorAge" type="number" min="0" max="240" step="0.1" value="0" required></label>
           <label class="detector-notes">Notes<input id="detectorNotes" maxlength="240" placeholder="Train number, symbol, or anything else (optional)"></label>
           <button type="submit" id="addDetectorTrain">Start timer</button>
           <p id="detectorFeedback" role="status"></p>
         </form>
         <div class="detector-map-wrap"><div id="detectorMap" aria-label="Interactive defect detector map"></div><button id="fitDetectors" type="button">Fit detectors</button><span class="detector-map-caption">Estimated motion · pins use your coordinates · dashed links join the mapped railway</span></div>
         <div id="detectorReports" class="detector-reports" aria-label="Your train timers"></div>
-        <details class="detector-method"><summary>How the estimates work</summary><p>Distance uses your QC mileposts to Utica QC 237.5. Speed defaults to an editable 35 mph planning assumption. Radio speed overrides it. Confirmed passes on this device build a median speed for each detector and track. Three or more observations also inform the displayed range. These observations belong to this browser.</p><p>Count down from when the train passed the detector. A detector's final axle announcement can occur later. Signals, meets, station stops and speed changes can extend the trip. A timer reaching zero means its estimate has elapsed. Confirm the actual pass yourself.</p><p>The map train moves along the mapped rail corridor using elapsed estimated time. Axle count is stored for reference. Unverified detector coordinates are linked to the nearest mapped corridor. Reports and history are saved on this device where browser storage is available.</p><p><a href="https://railroads.dot.gov/sites/fra.dot.gov/files/2023-02/Empire%20Corridor%20Tier%201%20Final%20EIS-Volume%202%20-%20Appendix%20A.pdf" target="_blank" rel="noopener">FRA / NYSDOT corridor track schematics</a> · <a href="https://www.broadcastify.com/listen/feed/36253" target="_blank" rel="noopener">Open scanner audio</a></p><p>Published track speeds describe operating limits. The initial estimate has no measured local average behind it. Train timers are personal estimates and do not update the main live map.</p></details>
+        <details class="detector-method"><summary>How the estimates work</summary><p>Distance uses your QC mileposts to Utica QC 237.5. Choose a planning speed from 5 to 79 mph. The slider starts at 35 mph. Use the speed announced on the radio when available. This range includes slow movements and Amtrak running speeds on the corridor. Track, train and temporary limits vary along the line.</p><p>Timers start when you submit a report and assume the train is traveling toward Utica. A detector's final axle announcement can occur later. Signals, meets, station stops and speed changes can extend the trip. A timer reaching zero means its estimate has elapsed. Confirm the actual pass yourself.</p><p>The map train moves along the mapped rail corridor using elapsed estimated time. Axle count is stored for reference. Unverified detector coordinates are linked to the nearest mapped corridor. Reports and history are saved on this device where browser storage is available.</p><p><a href="https://railroads.dot.gov/sites/fra.dot.gov/files/2023-02/Empire%20Corridor%20Tier%201%20Final%20EIS-Volume%202%20-%20Appendix%20A.pdf" target="_blank" rel="noopener">FRA / NYSDOT corridor track schematics</a> · <a href="https://www.broadcastify.com/listen/feed/36253" target="_blank" rel="noopener">Open scanner audio</a></p><p>Published track speeds describe operating limits. The selected planning speed is an estimate of progress along the route. Train timers are personal estimates and do not update the main live map.</p></details>
 
       </section>
       <section id="panel-cameras" class="app-panel camera-panel" aria-labelledby="title-cameras" hidden>
@@ -165,8 +163,8 @@
   <script src="app-cameras.js?v=camera-alerts"></script>
   <script src="app-trains.js?v=train-search"></script>
   <script src="app-preferences.js?v=uca-trackr"></script>
-  <script src="detector-timer-core.js?v=1"></script>
-  <script src="app-detector-timer.js?v=1"></script>
+  <script src="detector-timer-core.js?v=slider"></script>
+  <script src="app-detector-timer.js?v=slider"></script>
   <script src="app-shell.js?v=detector-timer"></script>
 </body>
 </html>

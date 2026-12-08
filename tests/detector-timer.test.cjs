@@ -19,3 +19,9 @@ test('paused and overdue trains have bounded progress and interpolated coordinat
  assert.deepEqual(core.routePoint(route,0),route[0]);assert.deepEqual(core.routePoint(route,1),route[2]);
  assert.deepEqual(core.routePoint(route,.5),route[1]);
 });
+test('slider range ceiling keeps the earliest estimate within its planning range',()=>{
+ const report={mp:220,speed:79,maxSpeed:79};
+ const estimate=core.estimate(report);
+ assert.equal(estimate.earliest,estimate.duration);
+ assert(estimate.latest>estimate.duration);
+});

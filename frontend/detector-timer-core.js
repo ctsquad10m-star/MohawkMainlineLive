@@ -10,7 +10,7 @@ function estimate(report,history=[]){
  const low=report.speed?Math.max(5,speed*.75):samples.length>=3?Math.max(5,samples[Math.floor((samples.length-1)*.15)]*.85):25;
  const high=report.speed?speed*1.15:samples.length>=3?samples[Math.ceil((samples.length-1)*.85)]*1.1:50;
  return {miles,speed,samples:samples.length,basis:report.speed?'Radio speed':median?'Your confirmed passes':'35 mph assumption',
-  duration:miles/speed*3600000,earliest:miles/high*3600000,latest:miles/low*3600000};
+  duration:miles/speed*3600000,earliest:miles/Math.min(high,report.maxSpeed||Infinity)*3600000,latest:miles/low*3600000};
 }
 function progress(report,now=Date.now()){
  const duration=report.duration;

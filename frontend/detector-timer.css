@@ -28,3 +28,14 @@
 .detector-pin:is([aria-pressed=true],:focus-visible,:hover) span{display:block}
 .detector-map-caption{right:48px}
 [data-theme=light] :is(.detector-form,.detector-method,.detector-report){background:var(--app-surface);color:var(--app-copy)}
+.detector-speed{grid-column:1/-1}
+.detector-speed output{font-size:19px;color:var(--app-copy,#eef7ff);font-variant-numeric:tabular-nums}
+.detector-speed span{font-size:11px;font-weight:400;line-height:1.5;color:var(--app-muted,#bdd0e0)}
+.detector-form input[type=range]{width:100%;min-height:44px;margin:0;padding:0;accent-color:var(--app-accent,#65bcff);cursor:pointer}
+.detector-anchor{width:40px;height:40px}
+.app-shell #detectorMap .detector-pin{display:grid;place-items:center;width:40px;height:40px;padding:7px;border-radius:12px;transition:background-color .16s,border-color .16s;animation:none}
+.app-shell #detectorMap .detector-pin:active{transform:none}
+.detector-pin svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.detector-pin[aria-pressed=true]{z-index:2}
+.detector-train{width:32px;height:38px;border-radius:10px;overflow:hidden}
+.detector-train img{display:block;width:26px;height:32px;object-fit:contain}
