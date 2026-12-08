@@ -39,3 +39,10 @@
 .detector-pin[aria-pressed=true]{z-index:2}
 .detector-train{width:32px;height:38px;border-radius:10px;overflow:hidden}
 .detector-train img{display:block;width:26px;height:32px;object-fit:contain}
+.detector-station{display:grid;place-items:center;width:25px;height:25px;padding:4px;border-radius:7px;box-shadow:0 2px 6px #0007}
+.detector-station svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.detector-report.is-approaching,.detector-dock a.is-approaching{border-color:#69e7a2;background:#123c31;animation:detector-arrival-pulse 1.8s ease-in-out infinite;color:#effff4}
+@keyframes detector-arrival-pulse{0%,100%{box-shadow:0 0 0 0 #4de59618,inset 0 0 0 1px #77eaaa28}50%{box-shadow:0 0 0 4px #4de59635,inset 0 0 16px #4de59624}}
+[data-reduced-effects] .is-approaching,[data-page-hidden] .is-approaching{animation:none}
+@media(prefers-reduced-motion:reduce){.detector-report.is-approaching,.detector-dock a.is-approaching{animation:none}}
+.detector-widget-image{float:right;width:25px;height:30px;object-fit:contain;margin-left:5px}

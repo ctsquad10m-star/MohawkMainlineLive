@@ -9,7 +9,7 @@ test('confirmed pass statistics stay detector and track specific',()=>{
  const history=[{detector:'rome',track:'1',mph:30},{detector:'rome',track:'1',mph:40},{detector:'rome',track:'1',mph:35},{detector:'rome',track:'2',mph:70}];
  const result=core.estimate({detector:'rome',track:'1',mp:254},history);
  assert.equal(result.speed,35);assert.equal(result.samples,3);
- assert.equal(core.estimate({detector:'verona',track:'1',mp:262.7},history).basis,'35 mph assumption');
+ assert.equal(core.estimate({detector:'verona',track:'1',mp:262.7},history).basis,'45 mph assumption');
 });
 test('paused and overdue trains have bounded progress and interpolated coordinates',()=>{
  const report={started:1000,duration:1000,pausedAt:1500};
@@ -24,4 +24,22 @@ test('slider range ceiling keeps the earliest estimate within its planning range
  const estimate=core.estimate(report);
  assert.equal(estimate.earliest,estimate.duration);
  assert(estimate.latest>estimate.duration);
+});
+
+test('axle rule recognizes only the requested Amtrak counts, including restored strings',()=>{
+ for(const axles of [24,28,56,58,'24'])assert.equal(core.isAmtrak(axles),true);
+ for(const axles of [null,undefined,0,20,32,100])assert.equal(core.isAmtrak(axles),false);
+});
+test('arrival cue is active only in the last two minutes of a running estimate',()=>{
+ const report={started:1000,duration:300000};
+ assert.equal(core.isApproaching(report,180999),false);
+ assert.equal(core.isApproaching(report,181000),true);
+ assert.equal(core.isApproaching(report,300999),true);
+ assert.equal(core.isApproaching(report,301000),false);
+ report.pausedAt=200000;assert.equal(core.isApproaching(report,200001),false);
+});
+test('detector pins match published CSX QC mileposts and start their own routes',()=>{
+ const data=require('../frontend/data/detector-timer.json');
+ const expected={amsterdam:[-74.21717,42.952118],herkimer:[-74.91796,43.022373],whitesboro:[-75.29155,43.126778],rome:[-75.49523,43.193119],verona:[-75.62532,43.115566]};
+ for(const d of data.detectors){assert.deepEqual(d.position,expected[d.id]);assert.deepEqual(d.route[0],d.position);assert.deepEqual(d.route.at(-1),data.station.position);assert(d.sourceId>0);}
 });

@@ -6,10 +6,10 @@ function estimate(report,history=[]){
  const samples=history.filter(h=>h.detector===report.detector&&h.track===report.track&&h.mph>=5&&h.mph<=100).slice(-30).map(h=>h.mph).sort((a,b)=>a-b);
  const middle=Math.floor(samples.length/2);
  const median=samples.length?(samples.length%2?samples[middle]:(samples[middle-1]+samples[middle])/2):null;
- const speed=report.speed||median||35;
+ const speed=report.speed||median||45;
  const low=report.speed?Math.max(5,speed*.75):samples.length>=3?Math.max(5,samples[Math.floor((samples.length-1)*.15)]*.85):25;
  const high=report.speed?speed*1.15:samples.length>=3?samples[Math.ceil((samples.length-1)*.85)]*1.1:50;
- return {miles,speed,samples:samples.length,basis:report.speed?'Radio speed':median?'Your confirmed passes':'35 mph assumption',
+ return {miles,speed,samples:samples.length,basis:report.speed?'Radio speed':median?'Your confirmed passes':'45 mph assumption',
   duration:miles/speed*3600000,earliest:miles/Math.min(high,report.maxSpeed||Infinity)*3600000,latest:miles/low*3600000};
 }
 function progress(report,now=Date.now()){
@@ -21,5 +21,10 @@ function routePoint(route,fraction){
  const wanted=total*Math.max(0,Math.min(1,fraction));let i=lengths.findIndex(d=>d>=wanted);if(i<0)return route.at(-1);
  const before=i?lengths[i-1]:0,t=(wanted-before)/(lengths[i]-before||1);return route[i].map((v,k)=>v+(route[i+1][k]-v)*t);
 }
-return {estimate,progress,routePoint,stationMp};
+function isAmtrak(axles){return [24,28,56,58].includes(Number(axles));}
+function isApproaching(report,now=Date.now()){
+ const remaining=report.started+report.duration-now;
+ return !report.pausedAt && remaining>0 && remaining<=120000;
+}
+return {estimate,progress,routePoint,stationMp,isAmtrak,isApproaching};
 });

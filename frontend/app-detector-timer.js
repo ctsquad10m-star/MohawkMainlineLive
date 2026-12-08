@@ -56,14 +56,14 @@
     const detector = data.detectors.find(d => d.id === select.value);
     for (const [id,pin] of pins) pin.setAttribute('aria-pressed', String(id === select.value));
     feedback.textContent = 'Toward Utica · ' + Math.abs(detector.mp-core.stationMp).toFixed(1) +
-      ' rail miles · supplied pin is about ' + detector.offsetMiles + ' mi from the mapped corridor. Verify the detector location.';
+      ' rail miles · detector location from DefectDetector.NET.';
   }
   function render() {
     if (!data) return;
     reports.innerHTML = state.reports.length ? state.reports.map((report, index) => {
       const detector = detectorFor(report), color = colors[index];
       return '<article class="detector-report" style="--timer-color:' + color + '"><h2>' +
-        escape(detector.name) + ' · Track ' + escape(report.track) + '</h2><p>QC ' + detector.mp.toFixed(1) + ' → Utica QC 237.5' + '</p><strong data-countdown="' + escape(report.id) + '">' +
+        (core.isAmtrak(report.axles) ? 'Amtrak · ' : '') + escape(detector.name) + ' · Track ' + escape(report.track) + '</h2><p>QC ' + detector.mp.toFixed(1) + ' → Utica QC 237.5' + '</p><strong data-countdown="' + escape(report.id) + '">' +
         countdown(report) + '</strong><progress max="1" value="' + core.progress(report) + '" aria-label="Estimated progress"></progress><p>' +
         escape(report.basis) + ' · ' + report.speedEstimate.toFixed(1) + ' mph' + (report.sampleCount ? ' · ' + report.sampleCount + ' confirmed passes' : '') +
         '</p><p data-arrival="' + escape(report.id) + '"></p><p>' +
@@ -76,7 +76,7 @@
     }).join('') : '<p>No timers yet. Choose a detector and track to add a train.</p>';
     dock.innerHTML = state.reports.map((report, index) => {
       const d = detectorFor(report);
-      return '<a href="#scanner" style="--timer-color:' + colors[index] + '"><span>' + escape(d.name) + ' · Track ' +
+      return '<a href="#scanner" data-timer-widget="' + escape(report.id) + '" style="--timer-color:' + colors[index] + '"><img class="detector-widget-image" src="' + (core.isAmtrak(report.axles) ? 'images/amtrak-standard-front-102.png' : 'images/heritage-default.png') + '" alt=""><span>' + (core.isAmtrak(report.axles) ? 'Amtrak · ' : '') + escape(d.name) + ' · Track ' +
         escape(report.track) + '</span><strong data-countdown="' + escape(report.id) + '">' + countdown(report) +
         '</strong><small data-milepost="' + escape(report.id) + '"></small></a>';
     }).join('');
@@ -89,6 +89,10 @@
     if (!data || document.hidden) return;
     for (const report of state.reports) {
       const d = detectorFor(report), fraction = core.progress(report);
+      const approaching = core.isApproaching(report);
+      document.querySelectorAll('[data-timer-widget]').forEach(widget => {
+        if (widget.dataset.timerWidget === report.id) widget.classList.toggle('is-approaching', approaching);
+      });
       document.querySelectorAll('[data-countdown]').forEach(el => {
         if (el.dataset.countdown === report.id) el.textContent = countdown(report);
       });
@@ -98,6 +102,7 @@
           'Estimated window ' + localTime(report.started+report.earliest) + '–' + localTime(report.started+report.latest) +
           ' · center ' + localTime(report.started+report.duration);
         card.closest('article').querySelector('progress').value = fraction;
+        card.closest('article').classList.toggle('is-approaching', approaching);
       }
       const small = [...dock.querySelectorAll('[data-milepost]')].find(el => el.dataset.milepost === report.id);
       if (small) small.textContent = 'Est. QC ' + (d.mp+(core.stationMp-d.mp)*fraction).toFixed(1) + ' → 237.5';
@@ -113,12 +118,12 @@
         const el = document.createElement('div');
         el.className = 'detector-train';
         const image = document.createElement('img');
-        image.src = 'images/heritage-default.png';
+        image.src = core.isAmtrak(report.axles) ? 'images/amtrak-standard-front-102.png' : 'images/heritage-default.png';
         image.alt = '';
         image.width = 26; image.height = 32;
         el.append(image);
         el.setAttribute('role', 'img');
-        el.setAttribute('aria-label', detectorFor(report).name + ', track ' + report.track + ', estimated train location');
+        el.setAttribute('aria-label', (core.isAmtrak(report.axles) ? 'Amtrak, ' : '') + detectorFor(report).name + ', track ' + report.track + ', estimated train location');
         marker = new maplibregl.Marker({element:el}).setLngLat(detectorFor(report).route[0]).addTo(map);
         markers.set(report.id,marker);
       }
@@ -200,7 +205,8 @@
           const anchor=document.createElement('div');anchor.className='detector-anchor';anchor.append(el);
           new maplibregl.Marker({element:anchor,draggable:false}).setLngLat(d.position).addTo(map);pins.set(d.id,el);
         });
-        const station=document.createElement('div');station.className='detector-station';station.textContent='Utica · QC 237.5';
+        const station=document.createElement('div');station.className='detector-station';station.setAttribute('role','img');station.setAttribute('aria-label','Utica Union Station, QC 237.5');station.title='Utica Union Station · QC 237.5';
+        station.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h14V9M9 20v-6h6v6M10 9h4"/><circle cx="12" cy="9" r="1.5"/></svg>';
         new maplibregl.Marker({element:station}).setLngLat(data.station.position).addTo(map);
         mapReady=true;syncMarkers();chooseDetector();fit();tick();
       });
@@ -217,7 +223,7 @@
   document.getElementById('fitDetectors').addEventListener('click',fit);
   select.addEventListener('change',chooseDetector);
   async function start() {
-    loadPromise ??= fetch('data/detector-timer.json?v=1').then(response=>{
+    loadPromise ??= fetch('data/detector-timer.json?v=locations-amtrak').then(response=>{
       if (!response.ok) throw new Error('Detector data unavailable');return response.json();
     }).then(result=>{
       data=result;select.innerHTML=data.detectors.map(d=>'<option value="'+d.id+'">'+d.name+' · QC '+d.mp.toFixed(1)+'</option>').join('');
