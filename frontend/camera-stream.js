@@ -4,15 +4,16 @@
   else root.CameraStream = api;
 })(globalThis, () => {
   'use strict';
+  const safetyDelay = 30;
   const config = {
     enableWorker: true,
     lowLatencyMode: false,
-    liveSyncDuration: 10,
+    liveSyncDuration: safetyDelay,
     liveMaxLatencyDuration: Infinity,
     maxLiveSyncPlaybackRate: 1,
     liveSyncOnStallIncrease: 1,
-    maxBufferLength: 45,
-    maxMaxBufferLength: 60,
+    maxBufferLength: 60,
+    maxMaxBufferLength: 90,
     maxBufferSize: 24 * 1024 * 1024,
     backBufferLength: 180,
     liveBackBufferLength: 180,
@@ -57,7 +58,22 @@
     let hls, closed = false, started = false, scrubbing = false, userPaused = false;
     let rebuildingBuffer = false, internalPause = false, bufferWaitStarted = 0;
     let retryTimer, reconnectCount = 0, lastMediaRecovery = 0, sourceStarted = Date.now();
-    let lastTime = -1, lastProgress = Date.now(), lastRecovery = 0;
+    let lastTime = -1, lastProgress = Date.now(), lastData = Date.now(), lastRecovery = 0;
+    function bufferGoal() {
+      if (hls) return safetyDelay;
+      const ranges = video.seekable;
+      const windowLength = ranges.length ? ranges.end(ranges.length - 1) - ranges.start(0) : 15;
+      return Math.max(4, Math.min(12, windowLength * .75));
+    }
+    function prepareBuffer() {
+      rebuildingBuffer = true;
+      bufferWaitStarted = Date.now();
+      setStatus('Preparing delay', 'Restoring the playback safety buffer…');
+      if (!video.paused) {
+        internalPause = true;
+        video.pause();
+      }
+    }
     function play() {
       const promise = video.play();
       promise?.catch(() => {
@@ -85,19 +101,20 @@
         slider.value = String(Math.max(range.start, Math.min(range.end - .1, video.currentTime)));
       }
       const behind = Math.max(0, range.end - video.currentTime);
-      const text = durationText(behind) + ' behind feed · ' + durationText(range.end - range.start) + ' available to rewind';
+      const text = (!started || rebuildingBuffer ? 'Preparing ' + durationText(bufferGoal()) + ' delay · ' : '') +
+        durationText(behind) + ' behind feed · ' + durationText(range.end - range.start) + ' available to rewind';
       slider.setAttribute('aria-valuetext', text);
       info.textContent = text;
     }
     function maybeStart() {
-      if (closed || started && !rebuildingBuffer || userPaused) return;
+      if (closed || (started && !rebuildingBuffer) || userPaused) return;
       const range = playbackRange(video);
       if (!range) return;
       if (video.currentTime < range.start || video.currentTime >= range.end) {
-        video.currentTime = seekTarget(video, range.end - 10);
+        video.currentTime = seekTarget(video, range.start + .1);
       }
       const waited = Date.now() - (rebuildingBuffer ? bufferWaitStarted : sourceStarted);
-      if (bufferedAhead(video) >= 8 || waited > 12000 && bufferedAhead(video) > 3) {
+      if (bufferedAhead(video) >= bufferGoal() || !hls && waited > 15000 && bufferedAhead(video) > 3) {
         started = true;
         rebuildingBuffer = false;
         play();
@@ -125,8 +142,10 @@
       rebuildingBuffer = false;
       sourceStarted = Date.now();
       lastProgress = Date.now();
+      lastData = Date.now();
       setStatus('Connecting', 'Refreshing the camera connection…');
       if (Hls?.isSupported()) {
+        setStatus('Preparing delay', 'Collecting about 30 seconds of footage for smoother playback…');
         hls = new Hls(config);
         hls.on(Hls.Events.ERROR, (_, data) => {
           if (closed || !data.fatal) return;
@@ -136,7 +155,7 @@
             hls.recoverMediaError();
           } else scheduleRetry();
         });
-        hls.on(Hls.Events.FRAG_BUFFERED, () => { maybeStart(); draw(); });
+        hls.on(Hls.Events.FRAG_BUFFERED, () => { lastData = Date.now(); maybeStart(); draw(); });
         hls.loadSource(url);
         hls.attachMedia(video);
       } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
@@ -155,15 +174,12 @@
       clearTimeout(retryTimer);
       retryTimer = undefined;
       lastProgress = Date.now();
-      setStatus('Playing');
+      setStatus('Delayed');
     });
     on(video, 'waiting', () => {
-      setStatus('Buffering', 'Building a little playback buffer while the camera updates…');
+      setStatus('Buffering', 'Waiting for the camera to fill the playback safety buffer…');
       if (started && !userPaused && !video.paused && !video.seeking) {
-        rebuildingBuffer = true;
-        bufferWaitStarted = Date.now();
-        internalPause = true;
-        video.pause();
+        prepareBuffer();
       }
     });
     on(video, 'stalled', () => setStatus('Buffering', 'Waiting for the camera feed…'));
@@ -173,20 +189,25 @@
     });
     on(video, 'play', () => { userPaused = false; });
     on(video, 'ended', () => scheduleRetry('The camera stopped sending video. Checking for a fresh connection…'));
-    on(video, 'progress', () => { maybeStart(); draw(); });
+    on(video, 'progress', () => { lastData = Date.now(); maybeStart(); draw(); });
     on(video, 'loadedmetadata', maybeStart);
     on(video, 'canplay', maybeStart);
     on(video, 'timeupdate', () => {
       if (Math.abs(video.currentTime - lastTime) > .1) {
         lastTime = video.currentTime;
         lastProgress = Date.now();
-        if (!video.paused) setStatus('Playing');
+        if (!video.paused) setStatus('Delayed');
       }
     });
     on(rewind, 'click', () => seek(video.currentTime - 10));
     on(live, 'click', () => {
       const range = playbackRange(video);
-      if (range) seek(range.end - Math.min(10, (range.end - range.start) * .6));
+      if (!range) return;
+      const target = seekTarget(video, range.end - bufferGoal());
+      video.currentTime = target;
+      userPaused = false;
+      if (bufferedAhead(video) >= bufferGoal()) play();
+      else prepareBuffer();
     });
     on(slider, 'pointerdown', () => { scrubbing = true; });
     on(slider, 'input', () => { scrubbing = true; });
@@ -199,6 +220,11 @@
       maybeStart();
       if (!document.hidden) draw();
       if (userPaused || video.seeking || scrubbing) return;
+      if (started && !rebuildingBuffer && !video.paused && bufferedAhead(video) < (hls ? 6 : 2)) {
+        prepareBuffer();
+      }
+      // Collecting the deliberate delay is healthy while fresh footage arrives.
+      if ((!started || rebuildingBuffer) && Date.now() - lastData < 45000) return;
       const stalledFor = Date.now() - lastProgress;
       if (stalledFor >= 45000 && Date.now() - lastRecovery >= 30000) {
         // A fresh master playlist also refreshes expiring camera session URLs.

@@ -93,7 +93,7 @@
     player.screen.prepend(video);
     const controls = document.createElement('div');
     controls.className = 'camera-playback';
-    controls.innerHTML = '<div class="camera-playback-actions"><button type="button" data-rewind disabled>↶ 10s</button><button type="button" data-live disabled>Back to live</button><button type="button" data-retry>Retry</button></div><label>Rewind <input type="range" min="0" max="1" step="0.1" value="0" disabled aria-label="Seek within available camera footage"></label><p data-playback-info>Building playback buffer…</p>';
+    controls.innerHTML = '<div class="camera-playback-actions"><button type="button" data-rewind disabled>↶ 10s</button><button type="button" data-live disabled>Delayed live</button><button type="button" data-retry>Retry</button></div><label>Rewind <input type="range" min="0" max="1" step="0.1" value="0" disabled aria-label="Seek within available camera footage"></label><p data-playback-info>Preparing delayed playback…</p>';
     player.controls = controls;
     player.screen.after(controls);
     let previousStatus;

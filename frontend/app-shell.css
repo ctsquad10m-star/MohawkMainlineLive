@@ -260,9 +260,9 @@ html,body { margin:0; width:100%; height:100%; }
 .map-train details { min-width: 0; max-width: 100%; font-size: 12px; }
 .map-train summary { cursor: pointer; padding: 0; line-height: 44px; }
 .map-train details ul { padding-left: 16px; margin: 0; }
-.camera-playback{margin-top:8px;padding:9px;border:1px solid #9edcff36;border-radius:12px;background:var(--app-surface,#142d43);color:var(--app-copy,#eaf5ff)}
-.camera-playback-actions{display:flex;gap:6px;flex-wrap:wrap}
-.camera-card .camera-playback button{min-height:40px;padding:6px 10px;font-size:11px}
+.camera-playback{margin-top:6px;padding:7px;border:1px solid #9edcff36;border-radius:12px;background:var(--app-surface,#142d43);color:var(--app-copy,#eaf5ff)}
+.camera-playback-actions{display:flex;gap:5px;flex-wrap:wrap}
+.camera-card .camera-playback button{min-height:32px;padding:4px 8px;font-size:10px;border-radius:8px}
 .camera-playback button:disabled{opacity:.5;cursor:default}
 .camera-playback label{display:flex;align-items:center;gap:8px;font-size:11px;margin-top:7px}
 .camera-playback input{min-width:0;min-height:36px;flex:1;accent-color:var(--app-accent,#65bcff)}
@@ -270,3 +270,7 @@ html,body { margin:0; width:100%; height:100%; }
 .camera-mini .camera-playback{padding:6px}
 .camera-card .camera-live{pointer-events:none}
 .camera-card .camera-live[aria-label*="paused"] i,.camera-card .camera-live[aria-label*="buffer"] i,.camera-card .camera-live[aria-label*="connecting"] i{animation:none;background:#ffd27a}
+.camera-card .camera-options button{min-height:36px;font-size:11px}
+.camera-card .camera-heading button{min-height:34px;font-size:11px}
+.camera-card .camera-stepper button{min-height:36px;width:36px;font-size:21px}
+.camera-card .camera-live[aria-label*="preparing"] i{animation:none;background:#ffd27a}
