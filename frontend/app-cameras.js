@@ -29,7 +29,7 @@
     const tile = template.content.firstElementChild.cloneNode(true);
     tile.querySelector('h2').textContent = feed.name;
     grid.append(tile);
-    return { tile, screen: tile.querySelector('.camera-screen'), error: tile.querySelector('.camera-error') };
+    return { tile, screen: tile.querySelector('.camera-screen'), error: tile.querySelector('.camera-error'), badge: tile.querySelector('.camera-live') };
   });
 
   function loadHls() {
@@ -48,8 +48,10 @@
   }
 
   function stopPlayer(player) {
-    player.hls?.destroy();
-    player.hls = undefined;
+    player.stream?.destroy();
+    player.stream = undefined;
+    player.controls?.remove();
+    player.controls = undefined;
     if (player.media instanceof HTMLVideoElement) {
       player.media.pause();
       player.media.removeAttribute('src');
@@ -63,6 +65,8 @@
     const player = players[index];
     const feed = feeds[index];
     player.error.hidden = true;
+    player.badge.lastChild.textContent = 'Live';
+    player.badge.setAttribute('aria-label', 'Live feed');
     if (feed.youtube) {
       const frame = document.createElement('iframe');
       const url = new URL('https://www.youtube.com/embed/' + feed.youtube);
@@ -82,31 +86,47 @@
     }
 
     const video = document.createElement('video');
-    video.controls = video.autoplay = video.muted = video.playsInline = true;
-    video.setAttribute('aria-label', feed.name + ' live camera');
+    video.controls = video.muted = video.playsInline = true;
+    video.preload = 'auto';
+    video.setAttribute('aria-label', feed.name + ' camera, with rewind controls below');
     player.media = video;
     player.screen.prepend(video);
-    const showError = () => {
-      if (player.media === video) player.error.hidden = false;
+    const controls = document.createElement('div');
+    controls.className = 'camera-playback';
+    controls.innerHTML = '<div class="camera-playback-actions"><button type="button" data-rewind disabled>↶ 10s</button><button type="button" data-live disabled>Back to live</button><button type="button" data-retry>Retry</button></div><label>Rewind <input type="range" min="0" max="1" step="0.1" value="0" disabled aria-label="Seek within available camera footage"></label><p data-playback-info>Building playback buffer…</p>';
+    player.controls = controls;
+    player.screen.after(controls);
+    let previousStatus;
+    const setStatus = (status, message = '', showRetry = false) => {
+      if (player.media !== video) return;
+      const nextStatus = JSON.stringify([status, message, showRetry]);
+      if (previousStatus === nextStatus) return;
+      previousStatus = nextStatus;
+      player.badge.lastChild.textContent = status;
+      player.badge.setAttribute('aria-label', feed.name + ' camera ' + status.toLowerCase());
+      player.error.hidden = !message;
+      player.error.textContent = message;
+      controls.querySelector('[data-retry]').hidden = !showRetry;
     };
-    video.addEventListener('error', showError);
+    setStatus('Connecting', 'Connecting to camera…');
     try {
-      if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        video.src = feed.stream;
-      } else {
-        const Hls = await loadHls();
-        if (player.media !== video) return;
-        if (!Hls?.isSupported()) throw new Error('HLS is unsupported');
-        const hls = player.hls = new Hls();
-        hls.on(Hls.Events.ERROR, (_, data) => {
-          if (data.fatal) showError();
-        });
-        hls.loadSource(feed.stream);
-        hls.attachMedia(video);
+      let Hls;
+      if (window.MediaSource || window.ManagedMediaSource || !video.canPlayType('application/vnd.apple.mpegurl')) {
+        try { Hls = await loadHls(); }
+        catch (error) { if (!video.canPlayType('application/vnd.apple.mpegurl')) throw error; }
       }
-      video.play().catch(() => {});
+      if (player.media !== video) return;
+      player.stream = window.CameraStream.create({
+        video, url: feed.stream, Hls, setStatus,
+        controls: {
+          rewind: controls.querySelector('[data-rewind]'), live: controls.querySelector('[data-live]'),
+          slider: controls.querySelector('input'), info: controls.querySelector('[data-playback-info]'),
+          retry: controls.querySelector('[data-retry]'),
+        },
+      });
     } catch {
-      showError();
+      setStatus('Retry', 'The camera player could not load. Retry the connection.', true);
+      controls.querySelector('[data-retry]').onclick = () => { stopPlayer(player); startPlayer(index); };
     }
   }
 
