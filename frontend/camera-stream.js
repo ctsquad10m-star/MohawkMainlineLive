@@ -5,6 +5,7 @@
 })(globalThis, () => {
   'use strict';
   const safetyDelay = 30;
+  const resumeBuffer = 12;
   const config = {
     enableWorker: true,
     lowLatencyMode: false,
@@ -59,8 +60,8 @@
     let rebuildingBuffer = false, internalPause = false, bufferWaitStarted = 0;
     let retryTimer, reconnectCount = 0, lastMediaRecovery = 0, sourceStarted = Date.now();
     let lastTime = -1, lastProgress = Date.now(), lastData = Date.now(), lastRecovery = 0;
-    function bufferGoal() {
-      if (hls) return safetyDelay;
+    function bufferGoal(allowResumeGoal = true) {
+      if (hls) return allowResumeGoal && started && rebuildingBuffer ? resumeBuffer : safetyDelay;
       const ranges = video.seekable;
       const windowLength = ranges.length ? ranges.end(ranges.length - 1) - ranges.start(0) : 15;
       return Math.max(4, Math.min(12, windowLength * .75));
@@ -203,7 +204,7 @@
     on(live, 'click', () => {
       const range = playbackRange(video);
       if (!range) return;
-      const target = seekTarget(video, range.end - bufferGoal());
+      const target = seekTarget(video, range.end - bufferGoal(false));
       video.currentTime = target;
       userPaused = false;
       if (bufferedAhead(video) >= bufferGoal()) play();

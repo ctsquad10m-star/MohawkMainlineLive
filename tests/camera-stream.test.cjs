@@ -58,20 +58,23 @@ test('buffer readiness, recovery and teardown preserve playback intent',()=>{
   video.buffered=ranges([[100,135]]);video.dispatchEvent(new Event('progress'));assert.equal(video.playCount,1);
   video.currentTime=110;video.buffered=ranges([[100,115]]);video.dispatchEvent(new Event('waiting'));assert.equal(video.paused,true);
   video.dispatchEvent(new Event('progress'));assert.equal(video.playCount,1);
-  video.buffered=ranges([[100,145]]);video.dispatchEvent(new Event('progress'));
+  video.buffered=ranges([[100,121.9]]);video.dispatchEvent(new Event('progress'));
+  assert.equal(video.paused,true);
+  video.buffered=ranges([[100,122]]);video.dispatchEvent(new Event('progress'));
   assert.equal(video.playCount,2);assert.equal(statuses.at(-1)[0],'Delayed');
-  video.currentTime=142;interval();assert.equal(video.paused,true);
+  video.currentTime=119;interval();assert.equal(video.paused,true);
   assert.equal(statuses.at(-1)[0],'Preparing delay');
-  video.buffered=ranges([[100,175]]);video.dispatchEvent(new Event('progress'));
+  video.currentTime=145;video.buffered=ranges([[100,157]]);video.dispatchEvent(new Event('progress'));
   assert.equal(video.paused,false);
-  controls.live.dispatchEvent(new Event('click'));assert.equal(video.currentTime,145);
+  controls.live.dispatchEvent(new Event('click'));assert.equal(video.currentTime,127);
   video.currentTime=112;controls.rewind.dispatchEvent(new Event('click'));assert.equal(video.currentTime,102);
   hls.events.error(null,{fatal:false,type:'network'});assert.equal(retryFn,undefined);
   hls.events.error(null,{fatal:true,type:'network'});assert.equal(statuses.at(-1)[0],'Reconnecting');
   retryFn();assert(hls.restarted);
   video.dispatchEvent(new Event('playing'));assert.equal(statuses.at(-1)[0],'Delayed');
   video.paused=true;video.dispatchEvent(new Event('pause'));assert.equal(statuses.at(-1)[0],'Paused');
-  interval();
+  video.buffered=ranges([[100,200]]);video.dispatchEvent(new Event('progress'));
+  interval();assert.equal(video.paused,true);
   player.destroy();assert(hls.destroyed);assert(cleared);
   const count=video.playCount;controls.rewind.dispatchEvent(new Event('click'));assert.equal(video.playCount,count);
  }finally{player?.destroy();Object.assign(global,original);}
