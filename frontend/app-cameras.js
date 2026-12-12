@@ -86,14 +86,15 @@
     }
 
     const video = document.createElement('video');
-    video.controls = video.muted = video.playsInline = true;
+    video.controls = false;
+    video.muted = video.playsInline = true;
     video.preload = 'auto';
-    video.setAttribute('aria-label', feed.name + ' camera, with rewind controls below');
+    video.setAttribute('aria-label', feed.name + ' camera');
     player.media = video;
     player.screen.prepend(video);
     const controls = document.createElement('div');
     controls.className = 'camera-playback';
-    controls.innerHTML = '<div class="camera-playback-actions"><button type="button" data-rewind disabled>↶ 10s</button><button type="button" data-live disabled>Delayed live</button><button type="button" data-retry>Retry</button></div><label>Rewind <input type="range" min="0" max="1" step="0.1" value="0" disabled aria-label="Seek within available camera footage"></label><p data-playback-info>Preparing delayed playback…</p>';
+    controls.innerHTML = '<div class="camera-playback-bar"><button type="button" data-play>Pause</button><input type="range" min="0" max="1" step="0.1" value="0" disabled aria-label="Rewind within available camera footage"><button type="button" data-live disabled title="Return to the current camera feed with a short safety delay">Live</button><button type="button" data-fullscreen aria-label="Full screen camera" title="Full screen">⛶</button><button type="button" data-retry hidden>Retry</button></div><p data-playback-info>Connecting…</p>';
     player.controls = controls;
     player.screen.after(controls);
     let previousStatus;
@@ -108,7 +109,17 @@
       player.error.textContent = message;
       controls.querySelector('[data-retry]').hidden = !showRetry;
     };
-    setStatus('Connecting', 'Connecting to camera…');
+    controls.querySelector('[data-fullscreen]').addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else if (player.tile.requestFullscreen) await player.tile.requestFullscreen();
+        else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+        else setStatus('Playing', 'Full screen is unavailable in this browser.');
+      } catch {
+        setStatus('Playing', 'Full screen is unavailable here. Use the camera page for a larger view.');
+      }
+    });
+    setStatus('Connecting');
     try {
       let Hls;
       if (window.MediaSource || window.ManagedMediaSource || !video.canPlayType('application/vnd.apple.mpegurl')) {
@@ -119,14 +130,16 @@
       player.stream = window.CameraStream.create({
         video, url: feed.stream, Hls, setStatus,
         controls: {
-          rewind: controls.querySelector('[data-rewind]'), live: controls.querySelector('[data-live]'),
+          play: controls.querySelector('[data-play]'), live: controls.querySelector('[data-live]'),
           slider: controls.querySelector('input'), info: controls.querySelector('[data-playback-info]'),
           retry: controls.querySelector('[data-retry]'),
         },
       });
     } catch {
       setStatus('Retry', 'The camera player could not load. Retry the connection.', true);
-      controls.querySelector('[data-retry]').onclick = () => { stopPlayer(player); startPlayer(index); };
+      const retryPlayer = () => { stopPlayer(player); startPlayer(index); };
+      controls.querySelector('[data-play]').onclick = retryPlayer;
+      controls.querySelector('[data-retry]').onclick = retryPlayer;
     }
   }
 
