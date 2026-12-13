@@ -69,15 +69,20 @@
     const date = value ? new Date(value) : null;
     return date && !Number.isNaN(date.valueOf()) ? date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Unavailable";
   };
-  const isExcludedHeritageReport = report => {
-    const excluded = /^(?:(?:NS|WE|WLE)(?=[\s#:-]|\d|$)|NORFOLK\s+SOUTHERN\b|WHEELING\s*(?:&|AND)\s*LAKE\s*ERIE\b)/i;
-    return [report.loco, report.train].some(value => excluded.test(String(value || "").trim()));
-  };
   const railroadFor = report => {
     const id = String(report.loco || "").trim().toUpperCase();
     const match = id.match(/^(CSXT|CSX|BNSF|NYSW|NYS&W|AMTK|AMTRAK|MHWA|NS|CN|CPKC|CP|UP)(?=[\s#-]|\d|$)/);
     if (!match) return "OTHER";
     return ({ CSXT: "CSX", "NYS&W": "NYSW", AMTK: "AMTRAK", CP: "CPKC" })[match[1]] || match[1];
+  };
+  const displayedRailroads = new Set(["NYSW", "CSX", "AMTRAK", "BNSF"]);
+  const isExcludedHeritageReport = report => {
+    if (!report || typeof report !== "object" || !displayedRailroads.has(railroadFor(report))) return true;
+    const operator = railroadFor({ loco: report.train });
+    if (operator !== "OTHER" && !displayedRailroads.has(operator)) return true;
+    // Keep the earlier removal of explicitly identified NS and W&LE trains.
+    const excludedOperator = /^(?:(?:NS|WE|WLE)(?=[\s#:-]|\d|$)|NORFOLK\s+SOUTHERN\b|WHEELING\s*(?:&|AND)\s*LAKE\s*ERIE\b)/i;
+    return excludedOperator.test(String(report.train || "").trim());
   };
   const amtrakPhaseScheme = report => railroadFor(report) === "AMTRAK" && /\bphase[\s-]*(?:iii|ii|3|2)(?![a-z0-9])/i.test(String(report.loco || ""));
   const amtrakImage = specialPhase => specialPhase ? "images/amtrak-phase-front-145.png" : "images/amtrak-standard-front-102.png";

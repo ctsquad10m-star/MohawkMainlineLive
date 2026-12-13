@@ -60,10 +60,6 @@ heritage.raw.map.push(...nyswSightings.map(({ lat, lon, name }) => ({
 })));
 const artworkCases = [
   ['NYS&W 3010', 'nysw.webp'],
-  ['MHWA 2026 - America250', 'mhwa-america250.webp'],
-  ['MHWA250', 'mhwa-america250.webp'],
-  ['MHWA #2455 - BC Rail Heritage', 'mhwa-2455.webp'],
-  ['MHWA 24550', 'default.png'],
 ];
 heritage.raw.map.push(...artworkCases.map(([loco]) => ({
   lat: 43.1, lon: -75.23, name: 'Utica', reports: [{ loco }],
@@ -74,6 +70,11 @@ const excludedReports = [
   { loco: 'Norfolk Southern 8104' }, { loco: 'Wheeling & Lake Erie 101' },
   { loco: 'Wheeling and Lake Erie 101' },
   { loco: 'CSXT295', train: 'NS 269' }, { loco: 'UP7627', train: 'WLE 262' },
+  { loco: 'MHWA 2026 - America250' }, { loco: 'MHWA250' },
+  { loco: 'MHWA #2455 - BC Rail Heritage' }, { loco: 'MHWA 24550' },
+  { loco: 'CPKC2816', train: 'CSX M001' }, { loco: 'NJT4500' },
+  { loco: 'UNKNOWN', train: 'BNSF 123' }, {}, null,
+  { loco: 'CSXT295', train: 'CN 123' }, { loco: 'BNSF4617', train: 'UP ZLAAI' },
 ];
 heritage.raw.map.push(...excludedReports.map(report => ({
   lat:43.1, lon:-75.23, name:'Excluded railroad', reports:[report],
@@ -82,12 +83,13 @@ heritage.raw.map[0].reports.push({loco:'NS8104',train:'NS 269'}, {loco:'WE101',t
 const amtrak = { a: [{ trainNum: '48', routeName: 'Lake Shore Limited', lat: 43.1, lon: -75.23, stations: [{ code: 'SYR', name: 'Syracuse', status: 'Departed' }, { code: 'UCA', name: 'Utica', status: 'Enroute', tz: 'America/New_York', schArr: '2026-11-30T10:00:00-05:00', arr: '2026-11-30T10:15:00-05:00' }, { code: 'SDY', name: 'Schenectady', status: 'Enroute', schArr: '2026-11-30T11:00:00-05:00', arr: '2026-11-30T10:55:00-05:00' }, { code: 'X', name: 'Canceled stop', status: 'Canceled' }] }], b: [{ trainNum: '99', lat: 42, lon: -74, stations: [{ code: 'NYP' }] }] };
 const fetch = async url => ({ ok: true, json: async () => url.includes('heritage-corridors') ? corridor : url.includes('heritage_raw') ? heritage : url.includes('amtraker') ? amtrak : { type: 'FeatureCollection', features: [] } });
 const window = {};
+const directoryMessages = [];
 const context = {
   L: leaflet,
   document: { getElementById: id => elements[id], addEventListener() {} },
   location: { origin: 'https://example.test' },
   window,
-  parent: window,
+  parent: { postMessage(message) { directoryMessages.push(message); } },
   addEventListener() {},
   fetch,
   console,
@@ -96,6 +98,14 @@ const context = {
   Math,
 };
 vm.runInNewContext(source, context);
+const excludesReport = vm.runInNewContext(source.slice(source.indexOf('  const railroadFor ='),source.indexOf('  const amtrakPhaseScheme ='))+'\nisExcludedHeritageReport');
+for (const loco of ['CSX 295','CSXT295','BNSF4617','NYSW3010','NYS&W 3010','AMTK145','Amtrak 48',' nysw #3010 ']) {
+  assert.equal(excludesReport({loco}),false,loco+' remains visible');
+}
+for (const report of [...excludedReports,{loco:'UP7627',train:'CSX M001'},{loco:'CN2925'},{loco:'NYSWISH123'},{loco:'CSXISH295'}]) {
+  assert.equal(excludesReport(report),true,'Other and unidentified railroads stay hidden');
+}
+assert.equal(excludesReport({loco:'BNSF4617',train:'CSX M001'}),false,'Allowed foreign power on an allowed train remains visible');
 setTimeout(() => {
   elements.fitWesternRailcams.click();
   assert.equal(fittedBounds.at(-1).options.maxZoom,9,'Western railcam control fits the new viewing area');
@@ -112,15 +122,19 @@ setTimeout(() => {
   assert.doesNotMatch(livePopup, /Canceled stop/);
   assert.match(layers[1].markers[0].content, /Heritage|sightings/);
   assert.doesNotMatch(layers[1].markers[0].content, /Route progress|Upcoming stops/);
-  assert.equal(layers[1].markers.length, 13 + artworkCases.length, 'only nearby sightings are shown');
-  for (const marker of layers[1].markers.slice(10, 13)) {
+  assert.equal(layers[1].markers.length, 11 + artworkCases.length, 'only nearby sightings from the four allowed railroads are shown');
+  for (const marker of layers[1].markers.slice(8, 11)) {
     assert.match(marker.content, /Near NYS&amp;W/);
     assert.match(marker.content, /BNSF4617/);
     assert.match(marker.content, /Not reported/);
   }
   assert.match(layers[1].markers[0].content, /CSXT1/);
   assert.match(layers[1].markers[0].content, /CSXT2/);
-  for (const marker of layers[1].markers) assert.doesNotMatch(marker.content, /NS8104|WE101|Excluded railroad/);
+  for (const marker of layers[1].markers) assert.doesNotMatch(marker.content, /NS8104|WE101|UP7627|CN2925|MHWA|Excluded railroad/);
+  const directory = directoryMessages.filter(message=>message.type==='mohawk-train-directory').at(-1);
+  assert.ok(directory, 'The Trains tab receives the filtered directory');
+  assert.ok(directory.trains.length > 0);
+  assert.ok(directory.trains.every(train=>['NYSW','CSX','AMTRAK','BNSF'].includes(train.railroad)), 'The Trains tab only receives the four allowed railroads');
   assert.match(layers[1].markers[0].content, /CSXT2[^]*?data-route-choice="1">Show M001<\/button>[^]*?<\/article>/);
   assert.doesNotMatch(layers[1].markers[0].content, /data-route-choice="0"/);
   assert.match(layers[1].markers[0].content, /Not reported/);
@@ -135,27 +149,29 @@ setTimeout(() => {
   assert.match(layers[1].markers[4].content, /amtrak-standard-front-102\.png/);
   assert.match(layers[1].markers[4].options.icon.className, /railroad-mixed/);
   assert.match(layers[1].markers[4].options.icon.html, /heritage-default\.png/);
-  for (const [index, name] of [[5, 'up'], [6, 'cn'], [7, 'bnsf'], [9, 'default']]) {
+  for (const [index, name] of [[5, 'bnsf'], [7, 'csx']]) {
     assert.match(layers[1].markers[index].options.icon.html, new RegExp(`heritage-${name}\\.png`));
   }
-  for (const name of ['up', 'cn', 'bnsf', 'csx', 'default']) {
+  for (const name of ['bnsf', 'csx', 'default']) {
     assert.ok(fs.existsSync(`frontend/images/heritage-${name}.png`), `${name} image is present`);
   }
-  assert.ok(layers[1].markers[8].options.icon.html.includes('heritage-nysw.webp'));
+  assert.ok(layers[1].markers[6].options.icon.html.includes('heritage-nysw.webp'));
+  assert.match(layers[1].markers[7].content, /CSXT295/, 'The allowed report survives in a mixed-railroad location');
+  assert.match(layers[1].markers[7].options.icon.className, /railroad-csx/);
   artworkCases.forEach(([, filename], index) => {
-    const marker = layers[1].markers[13 + index];
+    const marker = layers[1].markers[11 + index];
     const asset = `images/heritage-${filename}`;
     assert.ok(fs.existsSync(`frontend/${asset}`));
     assert.ok(marker.options.icon.html.includes(asset));
     if (filename !== 'default.png') assert.ok(marker.content.includes(asset));
   });
-  assert.equal(layers[2].markers.length, 14 + artworkCases.length, 'both sources contribute to the visible marker group');
+  assert.equal(layers[2].markers.length, 12 + artworkCases.length, 'both sources contribute to the visible marker group');
   elements.toggleHeritage.checked = false;
   elements.toggleHeritage.change();
   assert.equal(layers[2].markers.length, 1, 'disabling Heritage removes its markers');
   elements.toggleHeritage.checked = true;
   elements.toggleHeritage.change();
-  assert.equal(layers[2].markers.length, 14 + artworkCases.length, 're-enabling Heritage restores its markers');
+  assert.equal(layers[2].markers.length, 12 + artworkCases.length, 're-enabling Heritage restores only allowed markers');
   assert.match(layers[0].markers[0].options.icon.html, /previousElementSibling\.style\.visibility='hidden'/, 'image hides its placeholder when loaded');
   console.log('Map data filtering and grouped sightings passed.');
 }, 50);
