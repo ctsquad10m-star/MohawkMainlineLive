@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <script src="report-preferences-core.js?v=1"></script>
   <script src="app-push.js?v=report-choices" defer></script>
-  <link rel="stylesheet" href="app-shell.css?v=favorites">
+  <link rel="stylesheet" href="app-shell.css?v=iphone-safe-area">
   <link rel="stylesheet" href="app-preferences.css?v=report-choices">
   <link rel="stylesheet" href="detector-timer.css?v=axle-artwork">
 </head>
@@ -64,10 +64,9 @@
               <button type="button" data-camera="5" aria-pressed="false">Springfield, MA</button>
               <button type="button" data-camera="6" aria-pressed="false">Westfield, MA</button>
               <button type="button" data-camera="7" aria-pressed="false">Fostoria, OH</button>
-              <button type="button" data-camera="8" aria-pressed="false" title="Lake Shore Railway Museum, North East, PA · East view">Lake Shore · East</button>
-              <button type="button" data-camera="9" aria-pressed="false" title="Lake Shore Railway Museum, North East, PA · West view">Lake Shore · West</button>
-              <button type="button" data-camera="10" aria-pressed="false" title="BigTrainsTV · CSX River Line at CP 10">Bergenfield, NJ</button>
-              <button type="button" data-camera="11" aria-pressed="false" title="Boston and Maine Live · Chester Railway Station &amp; Museum">Chester, MA</button>
+              <button type="button" data-camera="8" aria-pressed="false" title="Lake Shore Railway Museum, North East, PA">Lake Shore Railway Museum</button>
+              <button type="button" data-camera="9" aria-pressed="false" title="BigTrainsTV · CSX River Line at CP 10">Bergenfield, NJ</button>
+              <button type="button" data-camera="10" aria-pressed="false" title="Boston and Maine Live · Chester Railway Station &amp; Museum">Chester, MA</button>
             </div>
             <p id="cameraEmpty" role="status" hidden>Select a camera to start watching.</p>
             <div id="cameraGrid" class="camera-grid"></div>
@@ -90,7 +89,7 @@
           </div>
         </article>
       </section>
-      <section id="panel-map" class="app-panel map-panel" aria-label="Live train map"><iframe id="mapFrame" src="map-view.html?v=utica-chester" title="Mohawk Mainline live train map" allow="fullscreen" loading="eager"></iframe></section>
+      <section id="panel-map" class="app-panel map-panel" aria-label="Live train map"><iframe id="mapFrame" src="map-view.html?v=lake-shore-single" title="Mohawk Mainline live train map" allow="fullscreen" loading="eager"></iframe></section>
       <section id="panel-trains" class="app-panel trains-panel" aria-labelledby="title-trains" hidden>
         <h1 id="title-trains">Trains</h1>
 
@@ -225,7 +224,7 @@
   </div>
   <script src="app-report-preferences.js?v=1"></script>
   <script src="camera-stream.js?v=simple-recovery"></script>
-  <script src="app-cameras.js?v=utica-chester"></script>
+  <script src="app-cameras.js?v=lake-shore-single"></script>
   <script src="favorite-locomotives-core.js?v=report-choices"></script>
   <script src="app-favorites.js?v=report-choices"></script>
   <script src="app-trains.js?v=report-choices"></script>

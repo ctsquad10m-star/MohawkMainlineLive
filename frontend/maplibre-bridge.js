@@ -241,7 +241,7 @@
     { name: 'Sauquoit', position: [-75.280000, 43.119636] },
     { name: 'Utica Station', position: [-75.223937, 43.104344] },
     { name: 'Fostoria, OH', position: [-83.40773, 41.15346] },
-    { name: 'Lake Shore Museum · East', position: [-79.83864, 42.20965] },
+    { name: 'Lake Shore Railway Museum', position: [-79.83864, 42.20965] },
     { name: 'Bergenfield, NJ', position: [-73.999881, 40.914212] },
     { name: 'Chester, MA', position: [-72.978436, 42.280085] },
   ];

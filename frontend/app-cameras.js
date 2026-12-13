@@ -10,8 +10,7 @@
     { name: 'Springfield, MA', youtube: '8U0M_mionOs' },
     { name: 'Westfield, MA', youtube: 'e3AB9nAhqjA' },
     { name: 'Fostoria, OH', youtube: '05MkbHUuVNM' },
-    { name: 'Lake Shore Museum · East', youtube: 'QzsJeFEQglo' },
-    { name: 'Lake Shore Museum · West', youtube: 'DFOARJuSfwQ' },
+    { name: 'Lake Shore Railway Museum', youtube: 'QzsJeFEQglo' },
     { name: 'Bergenfield, NJ', youtube: 'yDSZcjG4x0Y' },
     { name: 'Chester, MA', youtube: 'fWCn2TOopUM' },
   ];
