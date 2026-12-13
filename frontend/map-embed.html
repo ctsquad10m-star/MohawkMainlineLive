@@ -96,26 +96,7 @@
           <div id="mapTrainList" class="map-train-list"></div>
         </article>
       </section>
-      <section id="panel-train-log" class="app-panel trains-panel train-log-panel" aria-labelledby="title-train-log-page" hidden>
-        <h1 id="title-train-log-page">Train Log</h1>
-        <article class="trains-card" aria-labelledby="title-train-log">
-          <header><h2 id="title-train-log">Utica NY Train Log</h2><span class="train-tag">Past train data</span></header>
-          <div id="trainLogSummary" class="train-log-summary"></div>
-          <div id="trainLogLatest" class="train-log-latest" hidden></div>
-          <header><h3>Most recent log entries</h3><span id="trainLogDate"></span></header>
-          <ol id="trainLogRows" class="train-log-rows" aria-label="Train log entries"></ol>
-          <div class="train-pagination" aria-label="Train log pages" id="trainLogPages" hidden>
-            <button id="trainLogPrevious" type="button">Previous</button>
-            <span id="trainLogPage" role="status"></span>
-            <button id="trainLogNext" type="button">Next</button>
-          </div>
-          <footer>
-            <span id="trainLogStatus" role="status">Waiting to load the train log…</span>
-            <button id="trainLogRefresh" type="button">Check source</button>
-            <a href="https://docs.google.com/spreadsheets/d/1yDrFVGKd3U5iLUW11Rh5yXFyzbAKwg3mJr2WVbjyOoA/edit" target="_blank" rel="noopener">Open train log</a>
-          </footer>
-        </article>
-      </section>
+      <section id="panel-train-log" class="app-panel trains-panel train-log-panel" aria-label="Train Log" hidden></section>
       <section id="panel-settings" class="app-panel settings-panel" aria-labelledby="title-settings" hidden>
         <h1 id="title-settings">Settings</h1>
         <form id="appPreferences">
@@ -174,7 +155,7 @@
   </div>
   <script src="camera-stream.js?v=simple-recovery"></script>
   <script src="app-cameras.js?v=bergenfield-camera"></script>
-  <script src="app-trains.js?v=train-log-page"></script>
+  <script src="app-trains.js?v=train-log-blank"></script>
   <script src="app-preferences.js?v=uca-trackr"></script>
   <script src="detector-timer-core.js?v=axle-artwork"></script>
   <script src="app-detector-timer.js?v=axle-artwork"></script>
