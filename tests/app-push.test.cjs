@@ -7,12 +7,12 @@ const code = fs.readFileSync('frontend/app-push.js', 'utf8');
 function setup({ embedded = false, apple = false, ipadDesktop = false, installed = false, supported = true } = {}) {
   const elements = Object.fromEntries(['phonePushStatus', 'phonePushConnect', 'phonePushDirect', 'phonePushPrompt', 'phonePushInstall'].map(id => [id, { hidden: id !== 'phonePushStatus' && id !== 'phonePushDirect', textContent: '', addEventListener(type, handler) { this[type] = handler; } }]));
   const scripts = [], observers = {}, timers = new Map();
-  const sdk = { initCount: 0, User: { PushSubscription: { id: null, optedIn: false, addEventListener(event, listener) { observers.subscription = listener; } } }, Notifications: { addEventListener(event, listener) { observers.permission = listener; } }, async init(options) { this.initCount++; this.options = options; } };
+  const sdk = { initCount: 0, optInCount: 0, User: { PushSubscription: { id: null, token: null, optedIn: false, optIn() { sdk.optInCount++; }, addEventListener(event, listener) { observers.subscription = listener; } } }, Notifications: { addEventListener(event, listener) { observers.permission = listener; } }, async init(options) { this.initCount++; this.options = options; } };
   const window = { self: {} }; window.top = embedded ? {} : window.self;
   if (supported) { window.PushManager = {}; window.Notification = {}; }
   const context = {
     window, navigator: { userAgent: apple ? 'iPhone' : 'browser', platform: ipadDesktop ? 'MacIntel' : '', maxTouchPoints: ipadDesktop ? 5 : 0, ...(supported ? { serviceWorker: {} } : {}) },
-    document: { getElementById: id => elements[id], createElement: () => ({}), head: { append(script) { scripts.push(script); } }, addEventListener(event, listener) { observers.visibility = listener; } },
+    document: { getElementById: id => elements[id] ||= { hidden: true }, createElement: () => ({}), head: { append(script) { scripts.push(script); } }, addEventListener(event, listener) { observers.visibility = listener; } },
     Notification: { permission: 'default' }, location: { href: 'https://ctsquad10m-star.github.io/MohawkMainlineLive/map-embed.html#settings', reload() {} },
     isSecureContext: true, matchMedia: () => ({ matches: installed }), URL,
     setTimeout(fn) { timers.set(1, fn); return 1; }, clearTimeout(id) { timers.delete(id); },
@@ -51,8 +51,8 @@ test('SDK loads only after connecting, initializes once, and tracks actual subsc
   assert.match(page.elements.phonePushStatus.textContent, /subscription button/);
   page.context.Notification.permission = 'granted';
   page.observers.permission();
-  assert.match(page.elements.phonePushStatus.textContent, /Waiting/);
-  Object.assign(page.sdk.User.PushSubscription, { id: 'test-device', optedIn: true });
+  assert.match(page.elements.phonePushStatus.textContent, /Connecting/);
+  Object.assign(page.sdk.User.PushSubscription, { id: 'test-device', token: 'test-token', optedIn: true });
   page.observers.subscription();
   assert.match(page.elements.phonePushStatus.textContent, /enabled for this device/);
   Object.assign(page.sdk.User.PushSubscription, { id: 'test-device', optedIn: false });
@@ -60,6 +60,42 @@ test('SDK loads only after connecting, initializes once, and tracks actual subsc
   page.observers.permission();
   assert.match(page.elements.phonePushStatus.textContent, /blocked/);
   assert.equal(page.timers.size, 0);
+});
+test('stalled enrollment offers a tap-triggered retry and stops polling; permission alone is not subscription success', async () => {
+  const page = setup();
+  await page.connect();
+  page.context.Notification.permission = 'granted';
+  page.observers.permission();
+  for (let i = 0; i < 10; i++) {
+    const handler = page.timers.get(1); page.timers.delete(1); handler();
+  }
+  assert.equal(page.timers.size, 0, 'polling is bounded');
+  assert.match(page.elements.phonePushStatus.textContent, /has not finished connecting/);
+  assert.equal(page.elements.phonePushConnect.hidden, false);
+  assert.equal(page.elements.phonePushConnect.textContent, 'Finish subscribing');
+  assert.equal(page.sdk.optInCount, 0, 'no automatic opt-in retry');
+  page.elements.phonePushConnect.click();
+  assert.equal(page.sdk.optInCount, 1, 'retry is called synchronously from the tap');
+  Object.assign(page.sdk.User.PushSubscription, { id: 'registered-device', optedIn: true });
+  page.observers.subscription();
+  assert.doesNotMatch(page.elements.phonePushStatus.textContent, /enabled for this device/);
+  page.sdk.User.PushSubscription.token = 'native-push-token';
+  page.observers.subscription();
+  assert.match(page.elements.phonePushStatus.textContent, /enabled for this device/);
+  assert.equal(page.elements.phonePushConnect.hidden, true);
+  page.sdk.User.PushSubscription.optedIn = false;
+  page.observers.subscription();
+  assert.match(page.elements.phonePushStatus.textContent, /turned off/);
+  assert.equal(page.timers.size, 0, 'deliberate opt-out does not start enrollment retries');
+});
+test('failed opt-in stays actionable and does not claim enrollment succeeded', async () => {
+  const page = setup();
+  await page.connect();
+  page.context.Notification.permission = 'granted';
+  page.sdk.User.PushSubscription.optIn = () => { throw new Error('Push channel unavailable'); };
+  page.elements.phonePushConnect.click();
+  assert.match(page.elements.phonePushStatus.textContent, /has not finished connecting/);
+  assert.equal(page.elements.phonePushConnect.disabled, false);
 });
 test('network and SDK failures show recovery without false enrollment success', async () => {
   const page = setup();

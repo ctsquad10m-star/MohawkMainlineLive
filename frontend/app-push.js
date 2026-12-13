@@ -6,10 +6,12 @@
   const direct = byId('phonePushDirect');
   const prompt = byId('phonePushPrompt');
   const install = byId('phonePushInstall');
+  const diagnostics = byId('phonePushDiagnostics');
   const appleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
   direct.href = new URL('map-embed.html#settings', location.href).href;
-  let sdk, started = false, loadTimer;
+  let sdk, started = false, loadTimer, subscriptionTimer, waitChecks = 0, retrying = false;
+  let lastSubscriptionError = '';
 
   if (window.top !== window.self) {
     status.textContent = 'Phone notification permission needs the direct UCA TRACKR page. Open it using the button below.';
@@ -31,14 +33,72 @@
 
   function refreshStatus() {
     const subscription = sdk.User.PushSubscription;
-    if (subscription.optedIn && subscription.id) {
+    const connected = subscription.optedIn && subscription.id && subscription.token;
+    button.hidden = true;
+    if (connected) {
+      clearTimeout(subscriptionTimer); subscriptionTimer = undefined; waitChecks = 0; retrying = false;
+      diagnostics.hidden = true;
       status.textContent = 'Phone notifications are enabled for this device. You can now receive test messages sent through OneSignal.';
     } else if (Notification.permission === 'denied') {
+      clearTimeout(subscriptionTimer); subscriptionTimer = undefined; waitChecks = 0; retrying = false;
       status.textContent = 'Notifications are blocked. Allow UCA TRACKR notifications in your browser or device notification settings, then reopen this page.';
-    } else if (Notification.permission === 'granted' && !subscription.id) {
-      status.textContent = 'Permission is allowed. Waiting for this device to finish subscribing…';
+    } else if (subscription.id && subscription.token && !subscription.optedIn) {
+      clearTimeout(subscriptionTimer); subscriptionTimer = undefined; waitChecks = 0; retrying = false;
+      diagnostics.hidden = true;
+      status.textContent = 'Phone notifications are turned off for this device. Use the subscription button below to turn them on again.';
+    } else if (Notification.permission === 'granted') {
+      if (waitChecks >= 10) retrying = false;
+      status.textContent = waitChecks >= 10
+        ? 'Permission is allowed, but the phone has not finished connecting. Tap Finish subscribing to retry. Keep this app open and check your connection.'
+        : retrying ? 'Finishing this device’s notification subscription…' : 'Permission is allowed. Connecting this device to phone notifications…';
+      if (waitChecks >= 5 || retrying) {
+        button.hidden = false; button.disabled = retrying;
+        button.textContent = retrying ? 'Connecting…' : 'Finish subscribing';
+        diagnostics.hidden = false;
+        updateDiagnostics();
+      }
+      if (waitChecks < 10 && subscriptionTimer === undefined) {
+        subscriptionTimer = setTimeout(() => {
+          subscriptionTimer = undefined; waitChecks++; refreshStatus();
+        }, 2_000);
+      }
     } else {
+      clearTimeout(subscriptionTimer); subscriptionTimer = undefined; waitChecks = 0; retrying = false;
       status.textContent = 'Use the subscription button below to enable or manage phone notifications.';
+    }
+  }
+  async function updateDiagnostics() {
+    const subscription = sdk.User.PushSubscription;
+    const lines = [
+      `Permission: ${Notification.permission}.`,
+      `Opened as: ${installed ? 'Home Screen app' : 'browser page'}.`,
+      `Push token: ${subscription.token ? 'received' : 'pending'}.`,
+      `OneSignal device registration: ${subscription.id ? 'received' : 'pending'}.`,
+    ];
+    try {
+      const scope = new URL('push/onesignal/', location.href).href;
+      const registration = await navigator.serviceWorker.getRegistration(scope);
+      lines.push(`Notification worker: ${registration?.active?.state || registration?.installing?.state || 'not registered yet'}.`);
+      const nativeSubscription = await registration?.pushManager.getSubscription();
+      lines.push(`Phone push channel: ${nativeSubscription ? 'connected' : 'pending'}.`);
+    } catch (_) { lines.push('Notification worker status could not be checked.'); }
+    if (lastSubscriptionError) lines.push(`Last attempt: ${lastSubscriptionError}`);
+    byId('phonePushConnectionDetails').textContent = lines.join(' ');
+  }
+  function finishSubscription() {
+    clearTimeout(subscriptionTimer); subscriptionTimer = undefined; waitChecks = 0; retrying = true;
+    lastSubscriptionError = '';
+    // Call directly from the tap handler to preserve iPhone's user activation.
+    try {
+      const request = sdk.User.PushSubscription.optIn();
+      refreshStatus();
+      Promise.resolve(request).then(() => { retrying = false; refreshStatus(); }).catch(error => {
+        lastSubscriptionError = String(error?.message || 'Subscription could not be completed.').slice(0, 200);
+        waitChecks = 10; retrying = false; refreshStatus();
+      });
+    } catch (error) {
+      lastSubscriptionError = String(error?.message || 'Subscription could not be completed.').slice(0, 200);
+      waitChecks = 10; retrying = false; refreshStatus();
     }
   }
   function failed() {
@@ -49,6 +109,7 @@
     status.textContent = 'The notification service could not connect. Check your connection or content blocker, then reload to try again.';
   }
   button.addEventListener('click', () => {
+    if (sdk) { finishSubscription(); return; }
     if (started) { location.reload(); return; }
     started = true; button.disabled = true;
     status.textContent = 'Connecting to the notification service…';
@@ -61,6 +122,7 @@
         clearTimeout(loadTimer);
         prompt.hidden = false; button.hidden = true; button.disabled = false;
         sdk.User.PushSubscription.addEventListener('change', refreshStatus);
+        sdk.User.addEventListener?.('change', refreshStatus);
         sdk.Notifications.addEventListener('permissionChange', refreshStatus);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshStatus(); });
         refreshStatus();
