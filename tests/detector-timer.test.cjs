@@ -40,6 +40,20 @@ test('arrival cue is active only in the last two minutes of a running estimate',
 });
 test('detector pins match published CSX QC mileposts and start their own routes',()=>{
  const data=require('../frontend/data/detector-timer.json');
- const expected={amsterdam:[-74.21717,42.952118],herkimer:[-74.91796,43.022373],whitesboro:[-75.29155,43.126778],rome:[-75.49523,43.193119],verona:[-75.62532,43.115566]};
+ const expected={amsterdam:[-74.21717,42.952118],'fort-plain':[-74.614639,42.931244],herkimer:[-74.91796,43.022373],whitesboro:[-75.29155,43.126778],rome:[-75.49523,43.193119],verona:[-75.62532,43.115566]};
+ assert.deepEqual(data.detectors.map(d=>d.id),Object.keys(expected));
  for(const d of data.detectors){assert.deepEqual(d.position,expected[d.id]);assert.deepEqual(d.route[0],d.position);assert.deepEqual(d.route.at(-1),data.station.position);assert(d.sourceId>0);}
+});
+test('Fort Plain QC 200.7 follows the mapped railway toward Utica',()=>{
+ const data=require('../frontend/data/detector-timer.json');
+ const detector=data.detectors.find(d=>d.id==='fort-plain');
+ assert.equal(detector.mp,200.7);assert.equal(detector.sourceId,24);
+ assert(detector.offsetMiles<0.05);
+ for(let i=1;i<detector.route.length;i++){
+  const [a,b]=[detector.route[i-1],detector.route[i]];
+  assert(Math.hypot((b[0]-a[0])*Math.cos(a[1]*Math.PI/180),b[1]-a[1])*69.0934<2,'No jumps between route segments');
+ }
+ const estimate=core.estimate({...detector,speed:45});
+ assert(Math.abs(estimate.miles-36.8)<1e-8);
+ assert(Math.abs(estimate.duration-2944000)<1e-6);
 });

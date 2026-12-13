@@ -223,7 +223,7 @@
   document.getElementById('fitDetectors').addEventListener('click',fit);
   select.addEventListener('change',chooseDetector);
   async function start() {
-    loadPromise ??= fetch('data/detector-timer.json?v=locations-amtrak').then(response=>{
+    loadPromise ??= fetch('data/detector-timer.json?v=fort-plain-200-7').then(response=>{
       if (!response.ok) throw new Error('Detector data unavailable');return response.json();
     }).then(result=>{
       data=result;select.innerHTML=data.detectors.map(d=>'<option value="'+d.id+'">'+d.name+' · QC '+d.mp.toFixed(1)+'</option>').join('');
