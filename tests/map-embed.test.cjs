@@ -82,7 +82,7 @@ heritage.raw.map.push(...excludedReports.map(report => ({
 heritage.raw.map[0].reports.push({loco:'NS8104',train:'NS 269'}, {loco:'WE101',train:'WE 262'});
 const amtrak = { a: [{ trainNum: '48', routeName: 'Lake Shore Limited', lat: 43.1, lon: -75.23, stations: [{ code: 'SYR', name: 'Syracuse', status: 'Departed' }, { code: 'UCA', name: 'Utica', status: 'Enroute', tz: 'America/New_York', schArr: '2026-11-30T10:00:00-05:00', arr: '2026-11-30T10:15:00-05:00' }, { code: 'SDY', name: 'Schenectady', status: 'Enroute', schArr: '2026-11-30T11:00:00-05:00', arr: '2026-11-30T10:55:00-05:00' }, { code: 'X', name: 'Canceled stop', status: 'Canceled' }] }], b: [{ trainNum: '99', lat: 42, lon: -74, stations: [{ code: 'NYP' }] }] };
 const fetch = async url => ({ ok: true, json: async () => url.includes('heritage-corridors') ? corridor : url.includes('heritage_raw') ? heritage : url.includes('amtraker') ? amtrak : { type: 'FeatureCollection', features: [] } });
-const window = { LocomotiveFavorites: require('../frontend/favorite-locomotives-core.js') };
+const window = { ReportPreferenceCore: require('../frontend/report-preferences-core.js'), LocomotiveFavorites: require('../frontend/favorite-locomotives-core.js') };
 const directoryMessages = [];
 let onMapMessage;
 const context = {
@@ -181,6 +181,11 @@ setTimeout(() => {
   assert.equal(layers[0].markers[0].isFavorite, undefined, 'live service marker is not a favorite locomotive');
   onMapMessage({ source: context.parent, origin: context.location.origin, data: { type: 'mohawk-favorite-units', units: [], newReports: [] } });
   assert.equal(layers[1].markers[0].isFavorite, false, 'unfollow removes map highlighting');
+  onMapMessage({source:context.parent,origin:context.location.origin,data:{type:'mohawk-report-preferences',value:{amtrak:false,CSX:false}}});
+  assert.equal(layers[0].markers.length,0,'source switch hides live Amtrak markers');
+  assert.equal(directoryMessages.at(-1).trains.some(train=>train.railroad==='CSX'),false,'railroad switch filters grouped reports and directory');
+  onMapMessage({source:context.parent,origin:context.location.origin,data:{type:'mohawk-report-preferences',value:{enabled:false}}});
+  assert.equal(layers[0].markers.length,1,'master off preserves report visibility');
   console.log('Map data filtering and grouped sightings passed.');
 }, 50);
 

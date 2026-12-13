@@ -73,5 +73,16 @@
       },
     };
   }
-  return { unitKey, unitLabel, entryKey, mainRouteFeature, withinRouteEnds, alertSegments, nearAlertRoute, createWatcher };
+  function blueSegments(geojson) {
+    if (geojson?.type !== 'FeatureCollection' || !Array.isArray(geojson.features) || !geojson.features.length) throw new Error('Blue corridor geometry unavailable');
+    return geojson.features.flatMap(feature => {
+      const g = feature.geometry;
+      const paths = g?.type === 'LineString' ? [g.coordinates] : g?.type === 'MultiLineString' ? g.coordinates : [];
+      return paths.flatMap(path => path.slice(1).map((end, i) => ({ start: path[i], end, name: 'Fairport–Amsterdam blue corridor', favoriteAlert: true })));
+    });
+  }
+  function nearBlueRoute(lat, lon, segments) {
+    return lon >= -77.46 && lon <= -74.18 ? nearAlertRoute(lat, lon, segments) : null;
+  }
+  return { unitKey, unitLabel, entryKey, mainRouteFeature, withinRouteEnds, alertSegments, nearAlertRoute, blueSegments, nearBlueRoute, createWatcher };
 });

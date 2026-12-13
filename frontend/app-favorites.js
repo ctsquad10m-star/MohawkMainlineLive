@@ -10,6 +10,8 @@
   let units = readUnits();
   let entries = [], ready = false, newReports = new Set();
   let enabled = true, onlyFavorites = false;
+  let suppressNextDirectory = false;
+  document.addEventListener('report-preferences-change', () => { suppressNextDirectory = true; alert.hidden = true; });
   try { enabled = JSON.parse(localStorage.getItem('mohawk-app-preferences-v1'))?.favoriteAlerts !== false; } catch (_) { /* Defaults apply. */ }
 
   function readUnits() {
@@ -96,7 +98,9 @@
     if (event.data?.type === 'mohawk-map-ready') syncMap();
     if (event.data?.type !== 'mohawk-train-directory' || !Array.isArray(event.data.trains)) return;
     entries = event.data.trains; ready = event.data.heritageReady === true;
-    const result = watcher.update(entries, units, ready, enabled);
+    const result = watcher.update(entries, units, ready, enabled && !suppressNextDirectory && window.ReportPreferences?.get().enabled !== false);
+    suppressNextDirectory = false;
+    result.alerts = result.alerts.filter(entry => window.ReportPreferences?.notifies(entry) !== false);
     const next = new Set(result.newReports);
     const highlightsChanged = next.size !== newReports.size || [...next].some(id => !newReports.has(id));
     newReports = next;

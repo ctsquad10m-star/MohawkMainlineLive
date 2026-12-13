@@ -21,7 +21,7 @@
       label.textContent = !data.configured ? 'Automatic train phone alerts are waiting for activation.'
         : data.state === 'error' ? 'Automatic train phone alerts encountered a service error. Device subscription setup is still available.'
         : data.state === 'no_subscribers' ? 'The report sender is configured, but no subscribed recipients were available on its last attempt.'
-        : 'Automatic heritage report sending is configured for all subscribed devices. New qualifying reports will be checked on the data refresh schedule.';
+        : 'Automatic Amtrak and Heritage Units sending is configured for all subscribed devices with matching report choices. New qualifying reports will be checked on the data refresh schedule.';
     } catch (_) { label.textContent = 'Automatic train alert availability could not be checked. Device subscription setup is still available.'; }
   }
   document.addEventListener('app-page-change', event => { if (event.detail === 'settings') checkAlertSender(); });
@@ -29,8 +29,34 @@
   direct.href = new URL('map-embed.html#settings', location.href).href;
   let sdk, started = false, loadTimer, subscriptionTimer, waitChecks = 0, retrying = false;
   let lastSubscriptionError = '';
+  let lastSyncedMask;
+  const currentChoices = () => window.ReportPreferences?.get() || window.ReportPreferenceCore?.normalize() || { enabled: true };
+  let masterWasEnabled = currentChoices().enabled;
+  async function syncChoices() {
+    if (!sdk || !window.ReportPreferenceCore) return;
+    const choices = currentChoices(), mask = window.ReportPreferenceCore.mask(choices);
+    if (mask === lastSyncedMask) return;
+    lastSyncedMask = mask;
+    const label = byId('phoneChoicesSync');
+    try {
+      await sdk.User.addTag('uca_reports_v1', String(mask));
+      if (mask !== window.ReportPreferenceCore.mask(currentChoices())) return;
+      if (!choices.enabled) {
+        await sdk.User.PushSubscription.optOut();
+        const registration = await navigator.serviceWorker.getRegistration(new URL('push/onesignal/', location.href).href);
+        const notifications = await registration?.getNotifications();
+        notifications?.forEach(notification => notification.close());
+      }
+      label.textContent = choices.enabled ? 'Phone choices have been queued for synchronization with the notification service.' : 'All notifications are off on this device. Push unsubscribe has been requested.';
+    } catch (_) {
+      lastSyncedMask = undefined;
+      label.textContent = 'Phone choices could not sync. Reconnect here before leaving the app; your local app choices are saved.';
+    }
+    refreshStatus();
+  }
 
   if (window.top !== window.self) {
+    byId('phoneChoicesSync').textContent = 'These choices filter this embedded app. Apply phone notification choices in Settings inside your direct or Home Screen app.';
     status.textContent = 'Phone notification permission needs the direct UCA TRACKR page. Open it using the button below.';
     install.hidden = !appleMobile;
     return;
@@ -52,6 +78,12 @@
     const subscription = sdk.User.PushSubscription;
     const connected = subscription.optedIn && subscription.id && subscription.token;
     button.hidden = true;
+    if (!currentChoices().enabled) {
+      clearTimeout(subscriptionTimer); subscriptionTimer = undefined;
+      prompt.hidden = true; diagnostics.hidden = true;
+      status.textContent = 'All app notifications are off for this device.';
+      return;
+    }
     if (connected) {
       clearTimeout(subscriptionTimer); subscriptionTimer = undefined; waitChecks = 0; retrying = false;
       diagnostics.hidden = true;
@@ -103,6 +135,7 @@
     byId('phonePushConnectionDetails').textContent = lines.join(' ');
   }
   function finishSubscription() {
+    if (!currentChoices().enabled) { syncChoices(); return; }
     clearTimeout(subscriptionTimer); subscriptionTimer = undefined; waitChecks = 0; retrying = true;
     lastSubscriptionError = '';
     // Call directly from the tap handler to preserve iPhone's user activation.
@@ -125,7 +158,8 @@
     prompt.hidden = true;
     status.textContent = 'The notification service could not connect. Check your connection or content blocker, then reload to try again.';
   }
-  button.addEventListener('click', () => {
+  function connect() {
+    if (!currentChoices().enabled && Notification.permission !== 'granted') { button.hidden = true; return; }
     if (sdk) { finishSubscription(); return; }
     if (started) { location.reload(); return; }
     started = true; button.disabled = true;
@@ -141,8 +175,14 @@
         sdk.User.PushSubscription.addEventListener('change', refreshStatus);
         sdk.User.addEventListener?.('change', refreshStatus);
         sdk.Notifications.addEventListener('permissionChange', refreshStatus);
+        sdk.Notifications.addEventListener('foregroundWillDisplay', event => {
+          const data = event.notification?.additionalData;
+          const choices = currentChoices();
+          if (!choices.enabled || (data?.source && !window.ReportPreferenceCore.allows(choices, data.source, data.railroad))) event.preventDefault();
+        });
         document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshStatus(); });
         refreshStatus();
+        syncChoices();
       } catch (_) { failed(); }
     });
     // The SDK mounts the dashboard's custom-link prompt in the existing container.
@@ -153,5 +193,19 @@
     script.onerror = failed;
     loadTimer = setTimeout(failed, 25_000);
     document.head.append(script);
+  }
+  button.addEventListener('click', connect);
+  document.addEventListener('report-preferences-change', event => {
+    const turningOn = !masterWasEnabled && event.detail.enabled;
+    masterWasEnabled = event.detail.enabled;
+    prompt.hidden = !event.detail.enabled || !sdk;
+    if (sdk) {
+      lastSyncedMask = undefined;
+      syncChoices();
+      if (turningOn && Notification.permission === 'granted' && !sdk.User.PushSubscription.optedIn) finishSubscription();
+    } else if (Notification.permission === 'granted' && !started) connect();
+    else button.hidden = !event.detail.enabled;
   });
+  if (Notification.permission === 'granted') connect();
+  else if (!currentChoices().enabled) button.hidden = true;
 })();

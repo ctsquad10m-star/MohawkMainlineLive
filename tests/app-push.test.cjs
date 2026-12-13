@@ -4,14 +4,17 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const code = fs.readFileSync('frontend/app-push.js', 'utf8');
 
-function setup({ embedded = false, apple = false, ipadDesktop = false, installed = false, supported = true, alertStatus } = {}) {
+function setup({ embedded = false, apple = false, ipadDesktop = false, installed = false, supported = true, alertStatus, choices } = {}) {
   const elements = Object.fromEntries(['phonePushStatus', 'phonePushConnect', 'phonePushDirect', 'phonePushPrompt', 'phonePushInstall'].map(id => [id, { hidden: id !== 'phonePushStatus' && id !== 'phonePushDirect', textContent: '', addEventListener(type, handler) { this[type] = handler; } }]));
   const scripts = [], observers = {}, timers = new Map();
-  const sdk = { initCount: 0, optInCount: 0, User: { PushSubscription: { id: null, token: null, optedIn: false, optIn() { sdk.optInCount++; }, addEventListener(event, listener) { observers.subscription = listener; } } }, Notifications: { addEventListener(event, listener) { observers.permission = listener; } }, async init(options) { this.initCount++; this.options = options; } };
+  const sdk = { initCount: 0, optInCount: 0, optOutCount: 0, tags: {}, User: { addTag(key, value) { sdk.tags[key] = value; }, PushSubscription: { id: null, token: null, optedIn: false, optIn() { sdk.optInCount++; }, optOut() { sdk.optOutCount++; this.optedIn = false; }, addEventListener(event, listener) { observers.subscription = listener; } } }, Notifications: { addEventListener(event, listener) { observers[event === 'permissionChange' ? 'permission' : 'foreground'] = listener; } }, async init(options) { this.initCount++; this.options = options; } };
   const window = { self: {} }; window.top = embedded ? {} : window.self;
   if (supported) { window.PushManager = {}; window.Notification = {}; }
+  window.ReportPreferenceCore = require('../frontend/report-preferences-core.js');
+  const current = window.ReportPreferenceCore.normalize(choices);
+  window.ReportPreferences = { get: () => current };
   const context = {
-    window, navigator: { userAgent: apple ? 'iPhone' : 'browser', platform: ipadDesktop ? 'MacIntel' : '', maxTouchPoints: ipadDesktop ? 5 : 0, ...(supported ? { serviceWorker: {} } : {}) },
+    window, navigator: { userAgent: apple ? 'iPhone' : 'browser', platform: ipadDesktop ? 'MacIntel' : '', maxTouchPoints: ipadDesktop ? 5 : 0, ...(supported ? { serviceWorker: { async getRegistration() { return { async getNotifications() { return []; } }; } } } : {}) },
     document: { getElementById: id => elements[id] ||= { hidden: true }, createElement: () => ({}), head: { append(script) { scripts.push(script); } }, addEventListener(event, listener) { observers[event] = listener; } },
     Notification: { permission: 'default' }, location: { href: 'https://ctsquad10m-star.github.io/MohawkMainlineLive/map-embed.html#settings', hash: alertStatus ? '#settings' : '', reload() {} },
     fetch: async () => ({ ok: true, json: async () => alertStatus }), AbortSignal,
@@ -19,7 +22,7 @@ function setup({ embedded = false, apple = false, ipadDesktop = false, installed
     setTimeout(fn) { timers.set(1, fn); return 1; }, clearTimeout(id) { timers.delete(id); },
   };
   vm.runInNewContext(code, context);
-  return { elements, scripts, sdk, context, observers, timers, async connect() { elements.phonePushConnect.click(); await window.OneSignalDeferred[0](sdk); } };
+  return { elements, scripts, sdk, context, observers, timers, current, async connect() { elements.phonePushConnect.click(); await window.OneSignalDeferred[0](sdk); await new Promise(resolve => setImmediate(resolve)); } };
 }
 test('embedded and unsupported devices do not load SDK or request permission', () => {
   const embed = setup({ embedded: true });
@@ -133,4 +136,31 @@ test('published manifest and worker URLs stay inside the GitHub project director
     const worker = fs.readFileSync('frontend/push/onesignal/' + name, 'utf8');
     assert.match(worker, /importScripts\('https:\/\/cdn.onesignal.com\/sdks\/web\/v16\/OneSignalSDK.sw.js'\)/);
   }
+});
+
+test('master off opts out and suppresses foreground alerts while railroad edits preserve deliberate opt out',async()=>{
+ const page=setup();await page.connect();
+ assert.equal(page.sdk.tags.uca_reports_v1,'127');
+ page.context.Notification.permission='granted';
+ page.sdk.User.PushSubscription.optedIn=true;
+ page.current.enabled=false;
+ page.observers['report-preferences-change']({detail:page.current});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(page.sdk.optOutCount,1);
+ assert.equal(page.sdk.User.PushSubscription.optedIn,false);
+ assert.equal(page.sdk.tags.uca_reports_v1,'126');
+ let blocked=false;
+ page.observers.foreground({notification:{additionalData:{source:'amtrak',railroad:'AMTRAK'}},preventDefault(){blocked=true;}});
+ assert.equal(blocked,true);
+ page.current.enabled=true;
+ page.observers['report-preferences-change']({detail:page.current});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(page.sdk.optInCount,1);
+ page.current.CSX=false;
+ page.observers['report-preferences-change']({detail:page.current});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(page.sdk.optInCount,1,'railroad edits do not automatically re-subscribe an opted-out device');
+ blocked=false;
+ page.observers.foreground({notification:{additionalData:{source:'heritage',railroad:'CSX'}},preventDefault(){blocked=true;}});
+ assert.equal(blocked,true);
 });

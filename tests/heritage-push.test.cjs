@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const core = require('../frontend/favorite-locomotives-core.js');
-const { allowedReport, collectEvents, messageFor, run } = require('../backend/heritage-push.cjs');
+const { allowedReport, collectEvents, collectAmtrak, messageFor, run } = require('../backend/heritage-push.cjs');
 const now = Date.now();
 const report = (id, extra = {}) => ({ id, loco: 'CSXT1976 - Heritage', train: 'CSX M001', direction: 'East', spottedOn: Math.floor(now / 1000) - 60, ...extra });
 const location = (reports, extra = {}) => ({ lat: 43.104, lon: -75.224, name: 'Utica, NY', reports, ...extra });
@@ -33,9 +33,9 @@ test('report collection applies main-route geometry, railroad exclusions and sta
   const event = events.find(event => event.unit === 'CSX1976');
   assert.equal(event.key, collectEvents(data([location([report('utica')])]), segments)[0].key);
   const payload = messageFor(event);
-  assert.deepEqual(payload.included_segments, ['Total Users']);
+  assert.equal(payload.included_segments, undefined, 'preference filters replace the broad all-user broadcast');
   assert.equal(payload.target_channel, 'push');
-  assert.equal(payload.filters, undefined, 'not restricted to favorite units');
+  assert.equal(payload.filters[0].key, 'uca_reports_v1', 'targets saved source/railroad choices');
   assert.equal(payload.isIos, undefined, 'no platform restriction excludes web iPhone or Windows subscribers');
   assert.match(payload.contents.en, /CSX 1976 reported near Utica, NY.*East/);
   assert.match(payload.idempotency_key, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
@@ -100,4 +100,31 @@ test('malformed source never produces notifications and publishes a service erro
   await assert.rejects(run({ ...f.options, fetcher: accepted }), /no valid map reports/);
   assert.equal(f.status().state, 'error');
   assert.equal(fs.existsSync(f.options.stateFile), false);
+});
+
+test('live Amtrak uses fresh blue-corridor positions and stable per-service identity', () => {
+ const segments=core.blueSegments(geometry);
+ const train={trainNum:48, trainID:'48-service', lat:43.104,lon:-75.224,lastValTS:new Date(now).toISOString(),stations:[{code:'UCA',schDep:'2026-12-13T14:00:00Z'}],heading:'East',routeName:'Lake Shore Limited'};
+ const first=collectAmtrak({48:[train]},segments,now);
+ assert.equal(first.length,1);
+ assert.equal(first[0].railroad,'AMTRAK');
+ assert.equal(collectAmtrak({48:[{...train,lastValTS:new Date(now+60000).toISOString()}]},segments,now)[0].key,first[0].key);
+ for(const patch of [{lon:-71.055,lat:42.352},{lastValTS:new Date(now-900001).toISOString()},{stations:[]}]) assert.equal(collectAmtrak({48:[{...train,...patch}]},segments,now).length,0);
+ assert.match(messageFor(first[0]).contents.en,/Amtrak 48 reported/);
+});
+test('Amtrak upgrade baselines silently and later services notify only once; bad Amtrak does not block heritage', async t=>{
+ const f=fixture(t), requests=[];
+ const fetcher=async(url,request)=>{requests.push(JSON.parse(request.body));return accepted();};
+ f.setData(data([location([report('initial')])]));
+ await run({...f.options,fetcher});
+ const train={trainNum:48,trainID:'first',lat:43.104,lon:-75.224,lastValTS:new Date(now).toISOString(),stations:[{code:'UCA',schDep:'2026-12-13'}]};
+ await run({...f.options,fetcher,amtrakData:{48:[train]}});
+ assert.equal(requests.length,0);
+ const amtrakData={48:[train,{...train,trainID:'second',trainNum:49}]};
+ assert.equal((await run({...f.options,fetcher,amtrakData})).submitted,1);
+ assert.equal((await run({...f.options,fetcher,amtrakData})).submitted,0);
+ assert.equal(requests[0].data.source,'amtrak');
+ f.setData(data([location([report('initial'),report('fresh')])]));
+ const result=await run({...f.options,fetcher,amtrakData:{error:'bad'}});
+ assert.equal(result.amtrak_error,true);assert.equal(result.submitted,1);
 });

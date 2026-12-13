@@ -6,6 +6,8 @@
   const amtrakLayer = L.layerGroup();
   const heritageLayer = L.layerGroup();
   const trainDirectory = { amtrak: [], heritage: [] };
+  let reportChoices = window.ReportPreferenceCore?.normalize();
+  let lastHeritageData, lastAmtrakData, blueAlertSegments = [];
   const favoriteCore = window.LocomotiveFavorites;
   let favoriteUnits = new Set(), newFavoriteReports = new Set();
   function updateFavoriteMarkers() {
@@ -17,12 +19,12 @@
     }
   }
   let directoryStatus = "Waiting for map data…";
-  let heritageReady = false;
+  let heritageReady = false, amtrakReady = false;
   const parentOrigin = location.origin === "null" ? "*" : location.origin;
   function sendTrainDirectory() {
     if (parent === window) return;
     const trains = Object.values(trainDirectory).flat().map(({ marker, ...entry }) => entry);
-    parent.postMessage({ type: "mohawk-train-directory", trains, status: directoryStatus, heritageReady }, parentOrigin);
+    parent.postMessage({ type: "mohawk-train-directory", trains, status: directoryStatus, heritageReady, amtrakReady }, parentOrigin);
   }
   addEventListener("message", event => {
     if (parent === window || event.source !== parent || event.origin !== location.origin) return;
@@ -36,6 +38,12 @@
       window.setMapAppearance(theme, reduced);
     }
     if (event.data?.type === "mohawk-request-trains") sendTrainDirectory();
+    if (event.data?.type === 'mohawk-report-preferences' && window.ReportPreferenceCore) {
+      reportChoices = window.ReportPreferenceCore.normalize(event.data.value);
+      if (lastAmtrakData) drawAmtrak(lastAmtrakData);
+      if (lastHeritageData) drawHeritage(lastHeritageData);
+      updateMarkerGroups(); sendTrainDirectory();
+    }
     if (event.data?.type === "mohawk-favorite-units" && Array.isArray(event.data.units)) {
       favoriteUnits = new Set(event.data.units.slice(0, 100).map(favoriteCore.unitKey).filter(Boolean));
       newFavoriteReports = new Set(Array.isArray(event.data.newReports) ? event.data.newReports.slice(0, 4000) : []);
@@ -150,6 +158,7 @@
 
   async function loadRoute() {
     const geojson = await fetchJson("data/mohawk.geojson");
+    blueAlertSegments = geojson.features?.length ? favoriteCore.blueSegments(geojson) : [];
     const glow = L.geoJSON(geojson, { style: { color: "#1f94ff", weight: 9, opacity: .18 } }).addTo(map);
     const line = L.geoJSON(geojson, { style: { color: "#60baff", weight: 3, opacity: .95 } }).addTo(map);
     routeBounds = line.getBounds();
@@ -357,7 +366,8 @@
     if (!data || typeof data !== "object" || Array.isArray(data) || !Object.values(data).every(Array.isArray)) {
       throw new Error("Amtrak feed returned an invalid train directory");
     }
-    const trains = Object.values(data).flat().filter(train => train && Array.isArray(train.stations) && train.stations.some(station => station?.code === "UCA") && Number.isFinite(train.lat) && Number.isFinite(train.lon));
+    lastAmtrakData = data;
+    const trains = Object.values(data).flat().filter(train => (!reportChoices || window.ReportPreferenceCore.allows(reportChoices, 'amtrak', 'AMTRAK')) && train && Array.isArray(train.stations) && train.stations.some(station => station?.code === "UCA") && Number.isFinite(train.lat) && Number.isFinite(train.lon));
     amtrakLayer.clearLayers();
     const entries = [];
     const previews = [];
@@ -381,6 +391,8 @@
         id,
         marker, title: `Amtrak ${train.trainNum}`, subtitle: train.routeName || "Live Amtrak",
         kind: "Live Amtrak", railroad: "AMTRAK", image: amtrakImage(false),
+        favoriteAlertEligible: Boolean(favoriteCore.nearBlueRoute(train.lat, train.lon, blueAlertSegments)),
+        reportedAt: Date.parse(train.lastValTS),
         details: [["Timing", timing.label], ["Next stop", next?.name || next?.code], ["Utica status", utica?.status],
           ["Estimated Utica arrival", Number.isFinite(uticaArrival) ? stopTime(uticaArrival, utica.tz) : null],
           ["Position updated", Number.isFinite(Date.parse(train.lastValTS)) ? new Date(train.lastValTS).toLocaleString() : null]],
@@ -390,12 +402,13 @@
     }
     trainDirectory.amtrak = entries;
     window.updateAmtrakP42?.(previews);
-    window.notifyAmtrakCameraApproaches?.(previews);
+    window.notifyAmtrakCameraApproaches?.(previews.filter(preview => favoriteCore.nearBlueRoute(preview.position[1], preview.position[0], blueAlertSegments)));
     return trains.length;
   }
 
   function drawHeritage(data) {
     if (!Array.isArray(data.raw?.map)) throw new Error("Heritage source has no map reports");
+    lastHeritageData = data;
     heritageLayer.clearLayers();
     const locations = data.raw.map;
     let count = 0;
@@ -404,9 +417,9 @@
       if (!Number.isFinite(location.lat) || !Number.isFinite(location.lon)) continue;
       const corridor = nearbyCorridor(location.lat, location.lon);
       if (!corridor) continue;
-      const reports = Array.isArray(location.reports) ? location.reports.filter(report => !isExcludedHeritageReport(report)) : [];
+      const reports = Array.isArray(location.reports) ? location.reports.filter(report => !isExcludedHeritageReport(report) && (!reportChoices || window.ReportPreferenceCore.allows(reportChoices, 'heritage', railroadFor(report)))) : [];
       if (!reports.length) continue;
-      const favoriteAlertEligible = Boolean(nearbyCorridor(location.lat, location.lon, true));
+      const favoriteAlertEligible = Boolean(favoriteCore.nearBlueRoute(location.lat, location.lon, blueAlertSegments));
       const canShowRoute = report => routeSymbol(report) && hasDirection(report.direction);
       const cards = reports.map((report, index) => {
         const loco = report.loco || "Locomotive not reported";
@@ -467,7 +480,7 @@
     const [amtrak, heritage] = await Promise.allSettled([fetchJson("https://api.amtraker.com/v3/trains"), fetchJson("data/heritage_raw.json")]);
     let amtrakMessage = "Amtrak feed offline · retrying", heritageMessage = "Heritage feed unavailable";
     if (amtrak.status === "fulfilled") {
-      try { drawAmtrak(amtrak.value); amtrakMessage = ""; } catch (error) { console.error(error); }
+      try { drawAmtrak(amtrak.value); amtrakMessage = ""; amtrakReady = true; } catch (error) { console.error(error); }
     } else console.error(amtrak.reason);
     if (amtrakMessage && trainDirectory.amtrak.length) amtrakMessage = "Amtrak feed offline · showing last positions";
     if (heritage.status === "fulfilled") {

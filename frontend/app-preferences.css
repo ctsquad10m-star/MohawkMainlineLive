@@ -6,6 +6,7 @@
   --app-copy: #eef7ff;
   --app-muted: #c3d5e5;
 }
+[data-notifications-off] .app-alerts { display: none !important; }
 
 .settings-panel { padding: clamp(12px, 4vw, 32px) clamp(10px, 4vw, 24px) calc(96px + env(safe-area-inset-bottom)); }
 .settings-panel > h1, #appPreferences { max-width: 720px; margin: 0 auto 14px; }

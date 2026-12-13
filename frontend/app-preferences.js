@@ -19,7 +19,7 @@
   const mapOrigin = location.origin === 'null' ? '*' : location.origin;
   const controls = form.elements;
   const seenReports = new Set();
-  let haveReportBaseline = false;
+  let reportBaselines = new Set();
 
   function readPreferences() {
     try {
@@ -119,24 +119,28 @@
     if (event.source !== frame.contentWindow || event.origin !== location.origin) return;
     const data = event.data;
     if (data?.type === 'mohawk-map-ready') syncMap();
-    if (data?.type !== 'mohawk-train-directory' || !data.heritageReady || !Array.isArray(data.trains)) return;
+    if (data?.type !== 'mohawk-train-directory' || !Array.isArray(data.trains)) return;
     const fresh = [];
     for (const entry of data.trains) {
-      if (entry.kind !== 'Heritage Units sighting' || seenReports.has(entry.id)) continue;
+      if (!['Heritage Units sighting', 'Live Amtrak'].includes(entry.kind) || !entry.favoriteAlertEligible || seenReports.has(entry.id)) continue;
+      const source = entry.kind === 'Live Amtrak' ? 'amtrak' : 'heritage';
+      if (!(source === 'amtrak' ? data.amtrakReady : data.heritageReady)) continue;
       seenReports.add(entry.id);
-      if (!window.TrainFavorites?.handlesAlert(entry)) fresh.push(entry);
+      if (reportBaselines.has(source) && entry.favoriteAlertEligible && Number.isFinite(entry.reportedAt) && Date.now() - entry.reportedAt < 3_600_000 && entry.reportedAt <= Date.now() + 300_000 && window.ReportPreferences?.notifies(entry) !== false && !window.TrainFavorites?.handlesAlert(entry)) fresh.push(entry);
     }
-    if (preferences.alerts && haveReportBaseline && fresh.length) {
+    if (preferences.alerts && fresh.length) {
       alert.hidden = false;
       alertText.textContent = fresh.length === 1
-        ? `New Heritage Units report: ${fresh[0].title} near ${fresh[0].subtitle}.`
-        : `${fresh.length} new Heritage Units reports. Latest update includes ${fresh[0].title}.`;
+        ? `${fresh[0].kind === 'Live Amtrak' ? 'Amtrak in the blue corridor' : 'New Heritage Units report'}: ${fresh[0].title} · ${fresh[0].subtitle}.`
+        : `${fresh.length} new train reports in the blue corridor. Latest update includes ${fresh[0].title}.`;
     }
-    haveReportBaseline = true;
+    if (data.amtrakReady) reportBaselines.add('amtrak');
+    if (data.heritageReady) reportBaselines.add('heritage');
   });
   document.addEventListener('app-page-change', event => {
     root.dataset.appPage = event.detail;
   });
+  document.addEventListener('report-preferences-change', () => { reportBaselines.clear(); dismissAlert(); });
   updateControls();
   applyPreferences();
 })();

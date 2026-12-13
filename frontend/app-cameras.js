@@ -223,6 +223,7 @@
   }
 
   function showApproachAlert(alerts) {
+    if (window.ReportPreferences?.notifies({ kind: 'Live Amtrak', railroad: 'AMTRAK' }) === false) { dismissApproach(); return; }
     const now = Date.now();
     if (approach && (approach.expires <= now || !alerts.some(item => item.id === approach.id))) dismissApproach();
     if (approach || document.hidden) return;

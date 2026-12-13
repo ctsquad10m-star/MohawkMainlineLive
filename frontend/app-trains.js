@@ -53,7 +53,8 @@
   function renderMapTrainResults() {
     const query = normalizeSearch(trainSearch.value);
     const terms = query.split(' ');
-    const available = favorites.onlyFavorites() ? mapTrains.filter(favorites.isFavorite) : mapTrains;
+    const visible = window.ReportPreferences ? mapTrains.filter(window.ReportPreferences.allows) : mapTrains;
+    const available = favorites.onlyFavorites() ? visible.filter(favorites.isFavorite) : visible;
     const trains = query ? available.filter(train => {
       const fields = [train.title, train.subtitle, train.kind, train.railroad, railroadNames.get(train.railroad),
         train.details.find(([label]) => label === 'Train symbol')?.[1]].map(normalizeSearch);
@@ -94,6 +95,7 @@
   });
   trainSearch.addEventListener('input', renderMapTrainResults);
   document.addEventListener('favorite-locomotives-change', renderMapTrainResults);
+  document.addEventListener('report-preferences-change', renderMapTrainResults);
   byId('mapTrainList').addEventListener('click', event => {
     const star = event.target.closest('button[data-favorite-unit]');
     if (star) { favorites.toggle(star.dataset.favoriteUnit); return; }
