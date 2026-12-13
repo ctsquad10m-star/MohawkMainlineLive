@@ -5,7 +5,7 @@
     { name: 'Fairport', youtube: 'XWxyuL9dctA' },
     { name: 'I-481', stream: 'https://s51.nysdot.skyvdn.com/rtplive/R3_003/playlist.m3u8' },
     { name: 'Sauquoit', stream: 'https://s7.nysdot.skyvdn.com/rtplive/R2_035/playlist.m3u8' },
-    { name: 'Utica Station', youtube: '5w9O6E5-l1w' },
+    { name: 'Utica Station', youtube: 'Inps1N-cAqQ' },
     { name: 'Deshler, OH', youtube: 'Y28qU7UsFko' },
     { name: 'Springfield, MA', youtube: '8U0M_mionOs' },
     { name: 'Westfield, MA', youtube: 'e3AB9nAhqjA' },
@@ -13,6 +13,7 @@
     { name: 'Lake Shore Museum · East', youtube: 'QzsJeFEQglo' },
     { name: 'Lake Shore Museum · West', youtube: 'DFOARJuSfwQ' },
     { name: 'Bergenfield, NJ', youtube: 'yDSZcjG4x0Y' },
+    { name: 'Chester, MA', youtube: 'fWCn2TOopUM' },
   ];
   const panel = document.getElementById('panel-cameras');
   const heading = document.getElementById('title-cameras');

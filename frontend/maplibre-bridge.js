@@ -243,6 +243,7 @@
     { name: 'Fostoria, OH', position: [-83.40773, 41.15346] },
     { name: 'Lake Shore Museum · East', position: [-79.83864, 42.20965] },
     { name: 'Bergenfield, NJ', position: [-73.999881, 40.914212] },
+    { name: 'Chester, MA', position: [-72.978436, 42.280085] },
   ];
   const compassDirections = ['North', 'North-northeast', 'Northeast', 'East-northeast', 'East', 'East-southeast', 'Southeast', 'South-southeast', 'South', 'South-southwest', 'Southwest', 'West-southwest', 'West', 'West-northwest', 'Northwest', 'North-northwest'];
 
