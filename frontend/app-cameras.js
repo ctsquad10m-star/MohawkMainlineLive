@@ -12,6 +12,7 @@
     { name: 'Fostoria, OH', youtube: '05MkbHUuVNM' },
     { name: 'Lake Shore Museum · East', youtube: 'QzsJeFEQglo' },
     { name: 'Lake Shore Museum · West', youtube: 'DFOARJuSfwQ' },
+    { name: 'Bergenfield, NJ', youtube: 'yDSZcjG4x0Y' },
   ];
   const panel = document.getElementById('panel-cameras');
   const heading = document.getElementById('title-cameras');
