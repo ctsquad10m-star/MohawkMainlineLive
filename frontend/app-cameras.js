@@ -9,6 +9,9 @@
     { name: 'Deshler, OH', youtube: 'Y28qU7UsFko' },
     { name: 'Springfield, MA', youtube: '8U0M_mionOs' },
     { name: 'Westfield, MA', youtube: 'e3AB9nAhqjA' },
+    { name: 'Fostoria, OH', youtube: '05MkbHUuVNM' },
+    { name: 'Lake Shore Museum · East', youtube: 'QzsJeFEQglo' },
+    { name: 'Lake Shore Museum · West', youtube: 'DFOARJuSfwQ' },
   ];
   const panel = document.getElementById('panel-cameras');
   const heading = document.getElementById('title-cameras');

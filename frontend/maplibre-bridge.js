@@ -240,6 +240,8 @@
     { name: 'I-481', position: [-76.051801, 43.063381] },
     { name: 'Sauquoit', position: [-75.280000, 43.119636] },
     { name: 'Utica Station', position: [-75.223937, 43.104344] },
+    { name: 'Fostoria, OH', position: [-83.40773, 41.15346] },
+    { name: 'Lake Shore Museum · East', position: [-79.83864, 42.20965] },
   ];
   const compassDirections = ['North', 'North-northeast', 'Northeast', 'East-northeast', 'East', 'East-southeast', 'Southeast', 'South-southeast', 'South', 'South-southwest', 'Southwest', 'West-southwest', 'West', 'West-northwest', 'Northwest', 'North-northwest'];
 
