@@ -532,11 +532,13 @@
     showMarker(item, offset = [0, 0], open = false) {
       const element = document.createElement('button');
       element.type = 'button'; element.className = item.icon.className;
+      element.classList.toggle('favorite-marker', Boolean(item.isFavorite));
+      element.classList.toggle('new-favorite-marker', Boolean(item.hasNewFavoriteReport));
       if (item.previewId) {
         element.dataset.p42Id = item.previewId;
         element.classList.toggle('p42-model-active', this.map.getZoom() >= p42Model?.consistMinZoom && item.previewId === selectedP42?.id);
       }
-      element.setAttribute('aria-label', item.title); element.title = item.title;
+      element.setAttribute('aria-label', `${item.isFavorite ? 'Favorite locomotive · ' : ''}${item.hasNewFavoriteReport ? 'New report · ' : ''}${item.title}`); element.title = item.title;
       element.innerHTML = item.icon.html;
       const popup = new maplibregl.Popup({ offset: 22, maxWidth: '340px', closeButton: true }).setHTML(item.content);
       if (item.openRoute) popup.on('open', () => {

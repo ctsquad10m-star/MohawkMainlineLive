@@ -42,6 +42,8 @@ a { color: #83d4ff; }
 .railroad-amtrak .rail-badge { --rail-color: #15579b; }.railroad-csx .rail-badge { --rail-color: #073b79; }.railroad-bnsf .rail-badge { --rail-color: #b9500a; }.railroad-nysw .rail-badge { --rail-color: #8c7100; }.railroad-ns .rail-badge { --rail-color: #262c31; }.railroad-cn .rail-badge, .railroad-cpkc .rail-badge { --rail-color: #aa2525; }.railroad-up .rail-badge { --rail-color: #9d7600; }.railroad-mixed .rail-badge { --rail-color: #735884; }
 .rail-badge-round { position: relative; width: 33px; height: 33px; display: flex; align-items: center; justify-content: center; flex-direction: column; background: var(--rail-color); border: 2px solid #fff; border-radius: 50%; box-shadow: 0 1px 6px #000b; }
 .source-heritage .rail-badge-round { outline: 2px solid #ffb257; }
+.favorite-marker .rail-badge-round::after { content: '★'; position: absolute; z-index: 1; right: -5px; top: -7px; width: 15px; height: 15px; border-radius: 50%; background: #152536; color: #ffe18a; font: bold 12px/15px system-ui; text-align: center; box-shadow: 0 1px 3px #0008; }
+.new-favorite-marker .rail-badge-round { outline: 3px solid #ffe18a; }
 .rail-badge-round svg { width: 27px; height: 27px; }
 .rail-badge-round img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 33px; height: 33px; object-fit: contain; border-radius: 50%; }
 .rail-badge-round img[hidden] { display: none; }

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const defaults = { theme: 'dark', accent: '#65bcff', snow: true, reduced: false, alerts: true };
+  const defaults = { theme: 'dark', accent: '#65bcff', snow: true, reduced: false, alerts: true, favoriteAlerts: true };
   const updateVisibility = () => document.documentElement.toggleAttribute('data-page-hidden', document.hidden);
   document.addEventListener('visibilitychange', updateVisibility);
   updateVisibility();
@@ -30,6 +30,7 @@
         snow: typeof saved.snow === 'boolean' ? saved.snow : defaults.snow,
         reduced: saved.reduced === true,
         alerts: typeof saved.alerts === 'boolean' ? saved.alerts : defaults.alerts,
+        favoriteAlerts: typeof saved.favoriteAlerts === 'boolean' ? saved.favoriteAlerts : defaults.favoriteAlerts,
       };
     } catch {
       status.textContent = 'Saved preferences are unavailable in this browser.';
@@ -69,13 +70,14 @@
       }
     }
     if (!preferences.alerts) dismissAlert();
+    document.dispatchEvent(new CustomEvent('mohawk-preferences-change', { detail: { ...preferences } }));
     syncMap();
   }
 
   function updateControls() {
     controls.theme.value = preferences.theme;
     controls.accent.value = preferences.accent;
-    for (const key of ['snow', 'reduced', 'alerts']) controls[key].checked = preferences[key];
+    for (const key of ['snow', 'reduced', 'alerts', 'favoriteAlerts']) controls[key].checked = preferences[key];
   }
 
   function savePreferences() {
@@ -98,6 +100,7 @@
     preferences = {
       theme: controls.theme.value, accent: controls.accent.value,
       snow: controls.snow.checked, reduced: controls.reduced.checked, alerts: controls.alerts.checked,
+      favoriteAlerts: controls.favoriteAlerts.checked,
     };
     savePreferences();
   });
@@ -121,7 +124,7 @@
     for (const entry of data.trains) {
       if (entry.kind !== 'Heritage Units sighting' || seenReports.has(entry.id)) continue;
       seenReports.add(entry.id);
-      fresh.push(entry);
+      if (!window.TrainFavorites?.handlesAlert(entry)) fresh.push(entry);
     }
     if (preferences.alerts && haveReportBaseline && fresh.length) {
       alert.hidden = false;

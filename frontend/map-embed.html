@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>UCA TRACKR</title>
-  <link rel="stylesheet" href="app-shell.css?v=embedded-train-logs">
+  <link rel="stylesheet" href="app-shell.css?v=favorites">
   <link rel="stylesheet" href="app-preferences.css?v=camera-alerts">
   <link rel="stylesheet" href="detector-timer.css?v=axle-artwork">
 </head>
@@ -81,7 +81,7 @@
           </div>
         </article>
       </section>
-      <section id="panel-map" class="app-panel map-panel" aria-label="Live train map"><iframe id="mapFrame" src="map-view.html?v=four-railroads" title="Mohawk Mainline live train map" allow="fullscreen" loading="eager"></iframe></section>
+      <section id="panel-map" class="app-panel map-panel" aria-label="Live train map"><iframe id="mapFrame" src="map-view.html?v=favorites" title="Mohawk Mainline live train map" allow="fullscreen" loading="eager"></iframe></section>
       <section id="panel-trains" class="app-panel trains-panel" aria-labelledby="title-trains" hidden>
         <h1 id="title-trains">Trains</h1>
 
@@ -90,6 +90,20 @@
           <label class="map-train-search" for="mapTrainSearch">Search trains
             <input id="mapTrainSearch" type="search" placeholder="Train number, symbol, locomotive, or railroad" aria-controls="mapTrainList" autocomplete="off">
           </label>
+          <div class="favorite-toolbar">
+            <button id="favoriteTrains" type="button" aria-pressed="false" aria-controls="mapTrainList">★ Favorite trains (0)</button>
+            <details class="favorite-manager"><summary>Manage favorites</summary>
+              <p>Follow heritage locomotives by unit number. Favorites are saved on this device and browser.</p>
+              <form id="favoriteUnitForm" class="favorite-unit-form">
+                <label for="favoriteUnitInput">Locomotive number<input id="favoriteUnitInput" type="text" maxlength="60" placeholder="CSX 1976" autocomplete="off" required></label>
+                <button type="submit">Follow unit</button>
+              </form>
+              <p id="favoriteStatus" role="status"></p>
+              <p id="favoriteEmpty">No favorite locomotives yet. Follow a report below or enter a unit here.</p>
+              <ul id="favoriteUnitList" class="favorite-unit-list"></ul>
+              <p class="favorite-help">Alerts cover new reports near the main route from North East, PA, through Buffalo, Utica and Selkirk to the River Line and South Kearny, NJ. NYS&amp;W branches are excluded. Alerts work while this site is open; sightings are not live positions.</p>
+            </details>
+          </div>
           <p id="mapTrainSearchStatus" role="status" hidden></p>
           <p>Images are representative and do not show the actual locomotives.</p>
           <p id="mapTrainListStatus" role="status">Waiting for map data…</p>
@@ -133,6 +147,9 @@
             <label class="preference-row"><span>New Heritage Units reports<small>Shows new map reports while the app is open.</small></span>
               <input name="alerts" type="checkbox" role="switch">
             </label>
+            <label class="preference-row"><span>Favorite locomotive alerts<small>New reports on the North East PA–South Kearny main route while the app is open. Manage followed units in Trains.</small></span>
+              <input name="favoriteAlerts" type="checkbox" role="switch">
+            </label>
           </fieldset>
           <div class="preferences-footer">
             <p id="preferencesStatus" role="status">Preferences are saved in this browser.</p>
@@ -143,6 +160,10 @@
     </main>
     <a id="scannerShortcut" class="scanner-shortcut" href="#scanner" hidden aria-label="Return to train timer"><span aria-hidden="true">◷</span><span>Train timer<small>View countdowns</small></span></a>
     <div class="app-alerts">
+      <aside id="favoriteUnitAlert" class="heritage-alert favorite-unit-alert" aria-label="Favorite locomotive alerts" hidden>
+        <p id="favoriteUnitAlertText" role="status" aria-atomic="true"></p>
+        <button id="viewFavoriteTrains" type="button">View favorites</button><button id="dismissFavoriteAlert" type="button">Dismiss</button>
+      </aside>
       <aside id="heritageAlert" class="heritage-alert" aria-label="Heritage Units alerts" hidden>
         <p id="heritageAlertText" role="status" aria-atomic="true"></p>
         <a href="#trains">View trains</a><button id="dismissHeritageAlert" type="button">Dismiss</button>
@@ -165,8 +186,10 @@
   </div>
   <script src="camera-stream.js?v=simple-recovery"></script>
   <script src="app-cameras.js?v=bergenfield-camera"></script>
-  <script src="app-trains.js?v=train-log-blank"></script>
-  <script src="app-preferences.js?v=uca-trackr"></script>
+  <script src="favorite-locomotives-core.js?v=1"></script>
+  <script src="app-favorites.js?v=1"></script>
+  <script src="app-trains.js?v=favorites"></script>
+  <script src="app-preferences.js?v=favorites"></script>
   <script src="detector-timer-core.js?v=axle-artwork"></script>
   <script src="app-detector-timer.js?v=axle-artwork"></script>
   <script src="app-shell.js?v=train-log-page"></script>

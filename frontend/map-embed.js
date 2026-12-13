@@ -6,6 +6,16 @@
   const amtrakLayer = L.layerGroup();
   const heritageLayer = L.layerGroup();
   const trainDirectory = { amtrak: [], heritage: [] };
+  const favoriteCore = window.LocomotiveFavorites;
+  let favoriteUnits = new Set(), newFavoriteReports = new Set();
+  function updateFavoriteMarkers() {
+    heritageLayer.eachLayer(marker => { marker.isFavorite = false; marker.hasNewFavoriteReport = false; });
+    for (const entry of trainDirectory.heritage) {
+      if (!favoriteUnits.has(favoriteCore.entryKey(entry))) continue;
+      entry.marker.isFavorite = true;
+      if (newFavoriteReports.has(entry.id)) entry.marker.hasNewFavoriteReport = true;
+    }
+  }
   let directoryStatus = "Waiting for map data…";
   let heritageReady = false;
   const parentOrigin = location.origin === "null" ? "*" : location.origin;
@@ -26,6 +36,12 @@
       window.setMapAppearance(theme, reduced);
     }
     if (event.data?.type === "mohawk-request-trains") sendTrainDirectory();
+    if (event.data?.type === "mohawk-favorite-units" && Array.isArray(event.data.units)) {
+      favoriteUnits = new Set(event.data.units.slice(0, 100).map(favoriteCore.unitKey).filter(Boolean));
+      newFavoriteReports = new Set(Array.isArray(event.data.newReports) ? event.data.newReports.slice(0, 4000) : []);
+      updateFavoriteMarkers();
+      updateMarkerGroups();
+    }
     if (event.data?.type !== "mohawk-focus-train") return;
     const source = Object.keys(trainDirectory).find(key => trainDirectory[key].some(entry => entry.id === event.data.id));
     const entry = source && trainDirectory[source].find(item => item.id === event.data.id);
@@ -150,14 +166,16 @@
       const g = feature.geometry;
       if (!g) return [];
       const paths = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
-      return paths.flatMap(path => path.slice(1).map((end, index) => ({ start: path[index], end, name: feature.properties.SUBDIV || "Selected corridor" })));
+      return paths.flatMap(path => path.slice(1).map((end, index) => ({ start: path[index], end, name: feature.properties.SUBDIV || "Selected corridor", favoriteAlert: favoriteCore.mainRouteFeature(feature.properties) })));
     });
   }
 
-  function nearbyCorridor(lat, lon) {
+  function nearbyCorridor(lat, lon, favoriteOnly = false) {
+    if (favoriteOnly && !favoriteCore.withinRouteEnds(lat, lon)) return null;
     const scale = Math.cos(lat * Math.PI / 180);
     let best = null, bestDistance = 1.0;
     for (const segment of corridorSegments) {
+      if (favoriteOnly && !segment.favoriteAlert) continue;
       const ax = (segment.start[0] - lon) * scale * 69.17, ay = (segment.start[1] - lat) * 69.17;
       const bx = (segment.end[0] - lon) * scale * 69.17, by = (segment.end[1] - lat) * 69.17;
       if (Math.min(Math.abs(ax), Math.abs(bx)) > 3 && ax * bx > 0) continue;
@@ -389,6 +407,7 @@
       if (!corridor) continue;
       const reports = Array.isArray(location.reports) ? location.reports.filter(report => !isExcludedHeritageReport(report)) : [];
       if (!reports.length) continue;
+      const favoriteAlertEligible = Boolean(nearbyCorridor(location.lat, location.lon, true));
       const canShowRoute = report => routeSymbol(report) && hasDirection(report.direction);
       const cards = reports.map((report, index) => {
         const loco = report.loco || "Locomotive not reported";
@@ -428,6 +447,8 @@
           id: JSON.stringify(["heritage", report.id ?? [location.lat, location.lon, report.loco, report.spottedOn, index]]),
           marker, title: report.loco || "Locomotive not reported", subtitle: location.name || corridor,
           kind: "Heritage Units sighting", railroad: railroadFor(report), image: reportImage(report),
+          reportedAt: report.spottedOn && Number.isFinite(+time) ? +time : null,
+          favoriteAlertEligible,
           details: [["Train symbol", report.train], ["Direction", report.direction], ["Nearby corridor", corridor],
             ["Reported", report.spottedOn && Number.isFinite(+time) ? time.toLocaleString() : null]],
         });
@@ -435,6 +456,7 @@
       count += reports.length;
     }
     trainDirectory.heritage = entries;
+    updateFavoriteMarkers();
     return count;
   }
 
