@@ -5,8 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>UCA TRACKR</title>
+  <meta name="theme-color" content="#142a43">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="UCA TRACKR">
+  <link rel="manifest" href="manifest.webmanifest?v=1">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <script src="app-push.js?v=1" defer></script>
   <link rel="stylesheet" href="app-shell.css?v=favorites">
-  <link rel="stylesheet" href="app-preferences.css?v=camera-alerts">
+  <link rel="stylesheet" href="app-preferences.css?v=phone-push">
   <link rel="stylesheet" href="detector-timer.css?v=axle-artwork">
 </head>
 <body>
@@ -156,6 +163,19 @@
             <button id="resetPreferences" type="button">Restore defaults</button>
           </div>
         </form>
+        <section id="phonePushSettings" class="phone-push-settings" aria-labelledby="phonePushTitle">
+          <h2 id="phonePushTitle">Phone notifications</h2>
+          <p>Connect this device to receive UCA TRACKR push notifications. Automatic train alerts are not active yet.</p>
+          <p id="phonePushStatus" role="status">Open this page directly to set up phone notifications.</p>
+          <a id="phonePushDirect" href="map-embed.html#settings" target="_blank" rel="noopener">Open notification setup ↗</a>
+          <div id="phonePushInstall" hidden>
+            <p>On iPhone or iPad:</p>
+            <ol><li>Open the direct UCA TRACKR page.</li><li>Tap Share → Add to Home Screen. Leave <strong>Open as Web App</strong> on if shown.</li><li>Open the new UCA TRACKR icon, return to Settings, and connect notifications.</li></ol>
+          </div>
+          <button id="phonePushConnect" type="button" hidden>Connect phone notifications</button>
+          <div id="phonePushPrompt" hidden><div class="onesignal-customlink-container"></div></div>
+          <p id="phonePushHelp" class="phone-push-help">Allow notifications when prompted. You can manage lock-screen display, sounds and Focus in your device settings.</p>
+        </section>
       </section>
     </main>
     <a id="scannerShortcut" class="scanner-shortcut" href="#scanner" hidden aria-label="Return to train timer"><span aria-hidden="true">◷</span><span>Train timer<small>View countdowns</small></span></a>
