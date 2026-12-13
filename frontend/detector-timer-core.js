@@ -6,10 +6,10 @@ function estimate(report,history=[]){
  const samples=history.filter(h=>h.detector===report.detector&&h.track===report.track&&h.mph>=5&&h.mph<=100).slice(-30).map(h=>h.mph).sort((a,b)=>a-b);
  const middle=Math.floor(samples.length/2);
  const median=samples.length?(samples.length%2?samples[middle]:(samples[middle-1]+samples[middle])/2):null;
- const speed=report.speed||median||45;
+ const speed=report.speed||median||55;
  const low=report.speed?Math.max(5,speed*.75):samples.length>=3?Math.max(5,samples[Math.floor((samples.length-1)*.15)]*.85):25;
  const high=report.speed?speed*1.15:samples.length>=3?samples[Math.ceil((samples.length-1)*.85)]*1.1:50;
- return {miles,speed,samples:samples.length,basis:report.speed?'Radio speed':median?'Your confirmed passes':'45 mph assumption',
+ return {miles,speed,samples:samples.length,basis:report.speed?'Radio speed':median?'Your confirmed passes':'55 mph assumption',
   duration:miles/speed*3600000,earliest:miles/Math.min(high,report.maxSpeed||Infinity)*3600000,latest:miles/low*3600000};
 }
 function progress(report,now=Date.now()){
