@@ -8,6 +8,7 @@
     { name: 'Utica Station', youtube: '5w9O6E5-l1w' },
     { name: 'Deshler, OH', youtube: 'Y28qU7UsFko' },
     { name: 'Springfield, MA', youtube: '8U0M_mionOs' },
+    { name: 'Westfield, MA', youtube: 'e3AB9nAhqjA' },
   ];
   const panel = document.getElementById('panel-cameras');
   const heading = document.getElementById('title-cameras');
