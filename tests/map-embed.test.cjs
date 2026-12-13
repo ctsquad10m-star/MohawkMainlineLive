@@ -45,7 +45,6 @@ heritage.raw.map.push(...nyswSightings.map(({ lat, lon, name }) => ({
 })));
 const artworkCases = [
   ['NYS&W 3010', 'nysw.webp'],
-  ['NS 9999', 'ns.webp'],
   ['MHWA 2026 - America250', 'mhwa-america250.webp'],
   ['MHWA250', 'mhwa-america250.webp'],
   ['MHWA #2455 - BC Rail Heritage', 'mhwa-2455.webp'],
@@ -54,6 +53,17 @@ const artworkCases = [
 heritage.raw.map.push(...artworkCases.map(([loco]) => ({
   lat: 43.1, lon: -75.23, name: 'Utica', reports: [{ loco }],
 })));
+const excludedReports = [
+  { loco: 'NS9999 - Heritage' }, { loco: 'ns #8104' },
+  { loco: 'WE101 - P&WV Heritage', train: 'WE 262' }, { loco: 'WLE 6982' },
+  { loco: 'Norfolk Southern 8104' }, { loco: 'Wheeling & Lake Erie 101' },
+  { loco: 'Wheeling and Lake Erie 101' },
+  { loco: 'CSXT295', train: 'NS 269' }, { loco: 'UP7627', train: 'WLE 262' },
+];
+heritage.raw.map.push(...excludedReports.map(report => ({
+  lat:43.1, lon:-75.23, name:'Excluded railroad', reports:[report],
+})));
+heritage.raw.map[0].reports.push({loco:'NS8104',train:'NS 269'}, {loco:'WE101',train:'WE 262'});
 const amtrak = { a: [{ trainNum: '48', routeName: 'Lake Shore Limited', lat: 43.1, lon: -75.23, stations: [{ code: 'SYR', name: 'Syracuse', status: 'Departed' }, { code: 'UCA', name: 'Utica', status: 'Enroute', tz: 'America/New_York', schArr: '2026-11-30T10:00:00-05:00', arr: '2026-11-30T10:15:00-05:00' }, { code: 'SDY', name: 'Schenectady', status: 'Enroute', schArr: '2026-11-30T11:00:00-05:00', arr: '2026-11-30T10:55:00-05:00' }, { code: 'X', name: 'Canceled stop', status: 'Canceled' }] }], b: [{ trainNum: '99', lat: 42, lon: -74, stations: [{ code: 'NYP' }] }] };
 const fetch = async url => ({ ok: true, json: async () => url.includes('heritage-corridors') ? corridor : url.includes('heritage_raw') ? heritage : url.includes('amtraker') ? amtrak : { type: 'FeatureCollection', features: [] } });
 const window = {};
@@ -93,6 +103,7 @@ setTimeout(() => {
   }
   assert.match(layers[1].markers[0].content, /CSXT1/);
   assert.match(layers[1].markers[0].content, /CSXT2/);
+  for (const marker of layers[1].markers) assert.doesNotMatch(marker.content, /NS8104|WE101|Excluded railroad/);
   assert.match(layers[1].markers[0].content, /CSXT2[^]*?data-route-choice="1">Show M001<\/button>[^]*?<\/article>/);
   assert.doesNotMatch(layers[1].markers[0].content, /data-route-choice="0"/);
   assert.match(layers[1].markers[0].content, /Not reported/);

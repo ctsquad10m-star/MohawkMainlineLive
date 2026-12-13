@@ -64,6 +64,10 @@
     const date = value ? new Date(value) : null;
     return date && !Number.isNaN(date.valueOf()) ? date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Unavailable";
   };
+  const isExcludedHeritageReport = report => {
+    const excluded = /^(?:(?:NS|WE|WLE)(?=[\s#:-]|\d|$)|NORFOLK\s+SOUTHERN\b|WHEELING\s*(?:&|AND)\s*LAKE\s*ERIE\b)/i;
+    return [report.loco, report.train].some(value => excluded.test(String(value || "").trim()));
+  };
   const railroadFor = report => {
     const id = String(report.loco || "").trim().toUpperCase();
     const match = id.match(/^(CSXT|CSX|BNSF|NYSW|NYS&W|AMTK|AMTRAK|MHWA|NS|CN|CPKC|CP|UP)(?=[\s#-]|\d|$)/);
@@ -373,7 +377,7 @@
       if (!Number.isFinite(location.lat) || !Number.isFinite(location.lon)) continue;
       const corridor = nearbyCorridor(location.lat, location.lon);
       if (!corridor) continue;
-      const reports = Array.isArray(location.reports) ? location.reports : [];
+      const reports = Array.isArray(location.reports) ? location.reports.filter(report => !isExcludedHeritageReport(report)) : [];
       if (!reports.length) continue;
       const canShowRoute = report => routeSymbol(report) && hasDirection(report.direction);
       const cards = reports.map((report, index) => {
