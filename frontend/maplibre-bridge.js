@@ -562,6 +562,7 @@
       map.fitBounds = (bounds, opts) => nativeFit(bounds.native || bounds, { padding: 28, pitch: map.getPitch(), duration: 0, ...opts, ...(Array.isArray(opts?.padding) ? {padding: opts.padding[0]} : {}) });
       map.setView = (latlng, zoom) => { map.jumpTo({ center: [latlng[1], latlng[0]], zoom }); return map; };
       currentMap = map;
+      window.initPlaceSearch?.(map, () => reducedEffects);
       return map;
     },
     layerGroup: () => new LayerGroup(),

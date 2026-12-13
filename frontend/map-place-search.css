@@ -1,0 +1,35 @@
+.place-search { position: absolute; top: 10px; left: 10px; z-index: 6; font-size: 12px; }
+.place-search > summary, .place-search-popover { border: 1px solid #8dc4e65c; background: #15344bcf; color: #eff7ff; box-shadow: 0 5px 20px #0004, inset 0 1px #ffffff18; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.place-search > summary { display: flex; align-items: center; gap: 6px; width: max-content; min-height: 38px; padding: 0 11px; border-radius: 13px; font-weight: 750; cursor: pointer; list-style: none; transition: background-color .16s ease, transform .16s ease; }
+.place-search > summary::-webkit-details-marker { display: none; }
+.place-search > summary svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.place-search > summary:hover { background: #245674e6; transform: translateY(-1px); }
+.place-search-popover { width: min(300px, calc(100vw - 22px)); padding: 10px; margin-top: 7px; border-radius: 16px; }
+.place-search-popover > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: -3px -3px 4px 0; }
+.place-search-popover > header strong { font-size: 12px; }
+.place-search button { font: inherit; cursor: pointer; }
+#closePlaceSearch { width: 34px; min-height: 34px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; font-size: 21px; }
+#placeSearchForm { display: flex; gap: 6px; }
+#placeSearchInput { width: 100%; min-width: 0; min-height: 40px; border: 1px solid #8dc4e640; border-radius: 10px; padding: 7px 9px; background: #071b2a99; color: inherit; font: inherit; font-size: 16px; }
+#placeSearchInput::placeholder { color: #bdcfdd; opacity: 1; font-size: 13px; }
+#placeSearchForm > button { min-width: 40px; border: 1px solid #88c9ff66; border-radius: 10px; background: linear-gradient(135deg,#246b9f,#214d83); color: #fff; font-weight: 750; }
+.place-search button:disabled { opacity: .6; cursor: wait; }
+.place-search-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#placeSearchStatus { margin: 8px 1px 5px; color: #c1d3e1; font-size: 11px; line-height: 1.35; }
+#placeSearchResults { list-style: none; margin: 0; padding: 0; max-height: min(224px, 35dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+#placeSearchResults button { display: flex; flex-direction: column; gap: 3px; text-align: left; width: 100%; min-height: 44px; padding: 8px; margin: 2px 0; border: 1px solid transparent; border-radius: 10px; background: #6ca6d315; color: inherit; overflow-wrap: anywhere; transition: background-color .16s ease; }
+#placeSearchResults strong { font-size: 13px; }
+#placeSearchResults span { font-size: 11px; color: #c1d3e1; }
+.place-search button:hover { background-color: #80bbdf30; }
+.place-search :is(button, input, summary):focus-visible { outline: 2px solid #b0deff; outline-offset: 2px; }
+.place-search-credit { display: block; margin: 7px 1px 0; font-size: 9px; color: #b5c9da; }
+.place-search-credit a { color: inherit; text-underline-offset: 2px; }
+.place-search-marker { width: 15px; height: 15px; border: 3px solid #fff; border-radius: 50%; background: #258dd4; box-shadow: 0 0 0 5px #258dd435, 0 2px 8px #0005; }
+[data-theme="light"] .place-search > summary, [data-theme="light"] .place-search-popover { background: #f1f8ffe8; color: #16334b; border-color: #49749655; }
+[data-theme="light"] #placeSearchInput { background: #fff9; border-color: #49749655; }
+[data-theme="light"] #placeSearchInput::placeholder, [data-theme="light"] :is(#placeSearchStatus, #placeSearchResults span, .place-search-credit) { color: #415b70; }
+@media (pointer: coarse) { .place-search > summary, #closePlaceSearch, #placeSearchInput, #placeSearchForm > button { min-height: 44px; } #closePlaceSearch { width: 40px; } }
+@media (prefers-reduced-motion: reduce) { .place-search > summary, #placeSearchResults button { transition: none; transform: none; } }
+[data-reduced-effects] .place-search > summary, [data-reduced-effects] .place-search-popover { backdrop-filter: none; -webkit-backdrop-filter: none; background-color: #15344b; }
+[data-reduced-effects] .place-search > summary, [data-reduced-effects] #placeSearchResults button { transition: none; transform: none; }
+[data-reduced-effects][data-theme="light"] .place-search > summary, [data-reduced-effects][data-theme="light"] .place-search-popover { background-color: #f1f8ff; }
