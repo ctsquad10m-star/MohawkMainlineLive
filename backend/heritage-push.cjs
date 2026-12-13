@@ -7,7 +7,7 @@ const core = require('../frontend/favorite-locomotives-core.js');
 const APP_ID = 'f736e3f4-32bf-4739-8fbc-8a43c8f54fde';
 const SITE = 'https://ctsquad10m-star.github.io/MohawkMainlineLive';
 const MAX_AGE = 3_600_000, RETENTION = 7 * 86_400_000;
-const area = 'North East PA–Boston main route, including the River Line to South Kearny NJ';
+const area = 'Fairport NY–Amsterdam NY blue corridor';
 const clean = value => String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120);
 
 function allowedReport(report) {
@@ -21,6 +21,7 @@ function collectEvents(data, segments) {
   const events = new Map();
   for (const location of data.raw.map) {
     if (!Number.isFinite(location?.lat) || !Number.isFinite(location?.lon)) continue;
+    if (location.lon < -77.46 || location.lon > -74.18) continue;
     const corridor = core.nearAlertRoute(location.lat, location.lon, segments);
     if (!corridor) continue;
     for (const report of Array.isArray(location.reports) ? location.reports : []) {
@@ -66,7 +67,9 @@ async function run({ dataFile, geometryFile, stateFile, statusFile, apiKey = '',
   const status = { configured: Boolean(apiKey.trim()), state: 'checking', checked_at: new Date(now).toISOString(), area, submitted: 0, no_subscribers: 0 };
   let state;
   try {
-    const segments = core.alertSegments(JSON.parse(fs.readFileSync(geometryFile, 'utf8')));
+    const geometry = JSON.parse(fs.readFileSync(geometryFile, 'utf8'));
+    if (path.basename(geometryFile) === 'mohawk.geojson') geometry.features.forEach(feature => { feature.properties = { STATEAB: 'NY', SUBDIV: 'MOHAWK', RROWNER1: 'CSXT' }; });
+    const segments = core.alertSegments(geometry);
     if (!segments.length) throw new Error('Alert route has no matching segments');
     const events = collectEvents(JSON.parse(fs.readFileSync(dataFile, 'utf8')), segments);
     state = readState(stateFile);
@@ -118,7 +121,7 @@ async function run({ dataFile, geometryFile, stateFile, statusFile, apiKey = '',
 module.exports = { allowedReport, collectEvents, messageFor, run };
 if (require.main === module) {
   const root = path.resolve(__dirname, '..');
-  run({ dataFile: path.join(root, 'frontend/data/heritage_raw.json'), geometryFile: path.join(root, 'frontend/data/heritage-corridors.geojson'),
+  run({ dataFile: path.join(root, 'frontend/data/heritage_raw.json'), geometryFile: path.join(root, 'frontend/data/mohawk.geojson'),
     stateFile: path.join(root, '.push-state/state.json'), statusFile: path.join(root, 'frontend/data/push-status.json'), apiKey: process.env.ONESIGNAL_APP_API_KEY || '' })
     .catch(error => { console.error(error.message); process.exitCode = 1; });
 }

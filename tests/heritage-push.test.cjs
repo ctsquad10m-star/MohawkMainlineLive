@@ -27,7 +27,7 @@ test('report collection applies main-route geometry, railroad exclusions and sta
     location([report('boston', { loco: 'BNSF537' })], { lat: 42.352, lon: -71.055, name: 'Boston, MA' }),
     location([report('outside')], { lat: 44, lon: -76 }),
   ]), segments);
-  assert.deepEqual(events.map(event => event.unit).sort(), ['BNSF537', 'CSX1976']);
+  assert.deepEqual(events.map(event => event.unit).sort(), ['CSX1976'], 'Boston reports are outside the replacement Fairport–Amsterdam alert area');
   assert.equal(allowedReport(report('foreign', { loco: 'BNSF537' })), true);
   for (const train of ['UP Z123', 'CN 123', 'CPKC 234', 'MHWA 250', 'Norfolk Southern 269', 'Wheeling & Lake Erie 262']) assert.equal(allowedReport(report('excluded', { train })), false, train);
   const event = events.find(event => event.unit === 'CSX1976');
