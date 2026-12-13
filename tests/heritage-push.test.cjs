@@ -33,7 +33,7 @@ test('report collection applies main-route geometry, railroad exclusions and sta
   const event = events.find(event => event.unit === 'CSX1976');
   assert.equal(event.key, collectEvents(data([location([report('utica')])]), segments)[0].key);
   const payload = messageFor(event);
-  assert.deepEqual(payload.included_segments, ['Subscribed Users']);
+  assert.deepEqual(payload.included_segments, ['Total Users']);
   assert.equal(payload.target_channel, 'push');
   assert.equal(payload.filters, undefined, 'not restricted to favorite units');
   assert.equal(payload.isIos, undefined, 'no platform restriction excludes web iPhone or Windows subscribers');

@@ -43,7 +43,7 @@ function messageFor(event) {
   const idempotencyKey = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   const reported = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York', timeZoneName: 'short' }).format(event.reportedAt);
   return {
-    app_id: APP_ID, target_channel: 'push', included_segments: ['Subscribed Users'],
+    app_id: APP_ID, target_channel: 'push', included_segments: ['Total Users'],
     headings: { en: 'UCA TRACKR · Heritage unit report' },
     contents: { en: `${core.unitLabel(event.unit)} reported near ${event.location}${event.direction ? ` · ${event.direction}` : ''}${event.train ? ` · ${event.train}` : ''}. Reported ${reported}.` },
     url: `${SITE}/map-embed.html#trains`, chrome_web_icon: `${SITE}/icons/icon-256.png`,
