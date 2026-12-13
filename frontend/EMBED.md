@@ -4,7 +4,7 @@ Publish the complete `frontend` directory through GitHub Pages. In Google Sites,
 
 https://ctsquad10m-star.github.io/MohawkMainlineLive/map-embed.html
 
-Resize the embed to give the map and navigation as much height as possible; allow at least 650 px when practical. The five-button navigation stays within the embed. The YouTube, TikTok, and Broadcastify links open their external sites in a new tab. The scanner section embeds the Broadcastify feed page. Its frame remains mounted when switching sections; the scanner shortcut returns visitors to the player. Embedded playback depends on Broadcastify and the visitor’s browser.
+Resize the embed to give the map and navigation as much height as possible; allow at least 650 px when practical. The six-button navigation stays within the embed: Train timer, Cameras, Map, Trains, Train log, Settings. The Trains page contains active map trains; the dedicated Train Log page (`#train-log`) contains the Utica log, with ten entries per page and its existing refresh/source controls. Log refreshes run only while its page is visible. The YouTube, TikTok, and Broadcastify links open their external sites in a new tab.
 
 For a custom HTML embed, use:
 

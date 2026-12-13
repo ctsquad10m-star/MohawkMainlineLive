@@ -14,7 +14,7 @@
   let log = [];
   let logChecked = 0;
   let requestId = 0;
-  let activeTab = false;
+  let activeLogTab = false;
   let pendingMapFocus;
 
   function readCell(row, index) {
@@ -209,11 +209,9 @@
   const requestTrains = () => sendToMap({ type: 'mohawk-request-trains' });
   frame.addEventListener('load', requestTrains);
   document.addEventListener('app-page-change', event => {
-    activeTab = event.detail === 'trains';
-    if (activeTab) {
-      requestTrains();
-      if (Date.now() - logChecked >= 60000) checkLog();
-    }
+    activeLogTab = event.detail === 'train-log';
+    if (event.detail === 'trains') requestTrains();
+    if (activeLogTab && Date.now() - logChecked >= 60000) checkLog();
     if (event.detail === 'map' && pendingMapFocus) {
       sendToMap({ type: 'mohawk-focus-train', id: pendingMapFocus });
       pendingMapFocus = undefined;
@@ -223,7 +221,7 @@
   byId('trainLogNext').addEventListener('click', () => { page++; renderLogPage(); });
   refresh.addEventListener('click', checkLog);
   function refreshVisibleLog() {
-    if (activeTab && !document.hidden && Date.now() - logChecked >= 60000) checkLog();
+    if (activeLogTab && !document.hidden && Date.now() - logChecked >= 60000) checkLog();
   }
   setInterval(refreshVisibleLog, 60000);
   document.addEventListener('visibilitychange', refreshVisibleLog);

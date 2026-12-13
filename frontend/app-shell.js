@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const pages = ['scanner', 'cameras', 'map', 'trains', 'settings'];
+  const pages = ['scanner', 'cameras', 'map', 'trains', 'train-log', 'settings'];
   const scannerShortcut = document.getElementById('scannerShortcut');
   function showPage() {
     const page = location.hash.slice(1).toLowerCase();
