@@ -106,7 +106,7 @@ html,body { margin:0; width:100%; height:100%; }
 }
 .camera-live i { width: 7px; height: 7px; border-radius: 50%; background: #64f5a4; animation: camera-pulse 1.8s ease-in-out infinite; }
 @keyframes camera-pulse { 50% { opacity: .5; box-shadow: 0 0 0 4px #64f5a422; } }
-.camera-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.camera-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 .camera-card button {
   min-height: 44px;
   padding: 4px 8px;
