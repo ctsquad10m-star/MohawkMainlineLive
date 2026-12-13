@@ -199,7 +199,7 @@
       map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
       map.on('load',()=>{
         const lines = data.detectors.flatMap(d=>[
-          {type:'Feature',properties:{kind:'rail'},geometry:{type:'LineString',coordinates:d.route.slice(1)}},
+          {type:'Feature',properties:{kind:'rail'},geometry:{type:'LineString',coordinates:d.route.slice(1, -1)}},
           {type:'Feature',properties:{kind:'link'},geometry:{type:'LineString',coordinates:[d.position,d.route[1]]}}
         ]);
         map.addSource('detectors',{type:'geojson',data:{type:'FeatureCollection',features:lines}});
