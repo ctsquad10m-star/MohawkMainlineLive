@@ -6,7 +6,8 @@ const html = fs.readFileSync('frontend/map-view.html', 'utf8');
 const source = fs.readFileSync('frontend/map-embed.js', 'utf8');
 const elements = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(match => [match[1], { textContent: '', checked: true, addEventListener(type, callback) { this[type] = callback; } }]));
 const layers = [];
-const map = { fitBounds() {}, removeLayer() {} };
+const fittedBounds = [];
+const map = { fitBounds(bounds, options) { fittedBounds.push({bounds, options}); }, removeLayer() {} };
 const leaflet = {
   map: () => ({ ...map, setView() { return this; } }),
   layerGroup: () => { const layer = { markers: [], addTo() { return this; }, clearLayers() { this.markers = []; }, eachLayer(callback) { this.markers.forEach(callback); }, addLayer(marker) { this.markers.push(marker); } }; layers.push(layer); return layer; },
@@ -17,6 +18,20 @@ const leaflet = {
 };
 const corridor = { type: 'FeatureCollection', features: [{ properties: { SUBDIV: 'Test line' }, geometry: { type: 'LineString', coordinates: [[-75.24, 43.1], [-75.22, 43.1]] } }] };
 const publishedCorridors = JSON.parse(fs.readFileSync('frontend/data/heritage-corridors.geojson', 'utf8'));
+const publishedSegments = publishedCorridors.features.flatMap(feature => {
+  const paths = feature.geometry.type === 'LineString' ? [feature.geometry.coordinates] : feature.geometry.coordinates;
+  return paths.flatMap(path => path.slice(1).map((end, index) => ({start:path[index],end,name:feature.properties.SUBDIV})));
+});
+const matchPublishedCorridor = vm.runInNewContext('const corridorSegments = ' + JSON.stringify(publishedSegments) + ';\n' +
+  source.slice(source.indexOf('  function nearbyCorridor('),source.indexOf('  function stopTime(')) + '\nnearbyCorridor');
+for (const [name, lat, lon, corridorName] of [
+  ['Berea',41.3758,-81.8599,/CLEVELAND SHORT LINE/],
+  ['Fostoria',41.1535,-83.4077,/FOSTORIA|WILLARD|PEMBERVILLE/],
+  ['Lake Shore Railway Museum',42.2100,-79.8390,/ERIE WEST/],
+  ['Fostoria north connection',41.22255,-83.42039,/PEMBERVILLE/],
+]) assert.match(matchPublishedCorridor(lat,lon) || '',corridorName,name + ' supports corridor sighting matching');
+assert.equal(publishedCorridors.features.filter(f=>f.properties.SUBDIV==='FOSTORIA').length,4);
+assert.equal(publishedCorridors.features.filter(f=>f.properties.SUBDIV==='PEMBERVILLE').length,11);
 const nyswSightings = [
   { id: 379672, lat: 42.2376, lon: -75.846347, name: 'Utica Main' },
   { id: 379483, lat: 41.066465, lon: -74.6659, name: 'New Jersey line' },
@@ -82,6 +97,8 @@ const context = {
 };
 vm.runInNewContext(source, context);
 setTimeout(() => {
+  elements.fitWesternRailcams.click();
+  assert.equal(fittedBounds.at(-1).options.maxZoom,9,'Western railcam control fits the new viewing area');
   assert.equal(layers[0].markers.length, 1, 'only trains serving Utica are shown');
   assert.match(layers[0].markers[0].options.icon.className, /railroad-amtrak/);
   assert.match(layers[0].markers[0].options.icon.html, />48</);

@@ -51,6 +51,11 @@
   }
   let routeBounds;
   let networkBounds;
+  const westernRailcamBounds = L.geoJSON({ type: "FeatureCollection", features: [
+    { type: "Feature", properties: {}, geometry: { type: "MultiPoint", coordinates: [
+      [-81.8599, 41.3758], [-83.4077, 41.1535], [-79.8390, 42.2100]
+    ] } }
+  ] }).getBounds();
   let corridorSegments = [];
 
   L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_28s6_2_927343ab0c211e0b246e6fbf", {
@@ -463,6 +468,7 @@
   document.getElementById("toggleHeritage").addEventListener("change", updateMarkerGroups);
   document.getElementById("fitRoute").addEventListener("click", () => routeBounds?.isValid() && map.fitBounds(routeBounds, { padding: [28, 28] }));
   document.getElementById("fitNetwork").addEventListener("click", () => networkBounds?.isValid() && map.fitBounds(networkBounds, { padding: [28, 28] }));
+  document.getElementById("fitWesternRailcams").addEventListener("click", () => westernRailcamBounds.isValid() && map.fitBounds(westernRailcamBounds, { padding: [48, 48], maxZoom: 9 }));
 
   let lastRefresh = -Infinity;
   let refreshing = false;
