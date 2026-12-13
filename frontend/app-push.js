@@ -9,6 +9,23 @@
   const diagnostics = byId('phonePushDiagnostics');
   const appleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+  let checkedAlerts = false;
+  async function checkAlertSender() {
+    if (checkedAlerts) return;
+    checkedAlerts = true;
+    const label = byId('heritagePushStatus');
+    try {
+      const response = await fetch('data/push-status.json', { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
+      if (!response.ok) throw new Error('Status unavailable');
+      const data = await response.json();
+      label.textContent = !data.configured ? 'Automatic train phone alerts are waiting for activation.'
+        : data.state === 'error' ? 'Automatic train phone alerts encountered a service error. Device subscription setup is still available.'
+        : data.state === 'no_subscribers' ? 'The report sender is configured, but no subscribed recipients were available on its last attempt.'
+        : 'Automatic heritage report sending is configured for all subscribed devices. New qualifying reports will be checked on the data refresh schedule.';
+    } catch (_) { label.textContent = 'Automatic train alert availability could not be checked. Device subscription setup is still available.'; }
+  }
+  document.addEventListener('app-page-change', event => { if (event.detail === 'settings') checkAlertSender(); });
+  if ((location.hash || '').toLowerCase() === '#settings') checkAlertSender();
   direct.href = new URL('map-embed.html#settings', location.href).href;
   let sdk, started = false, loadTimer, subscriptionTimer, waitChecks = 0, retrying = false;
   let lastSubscriptionError = '';

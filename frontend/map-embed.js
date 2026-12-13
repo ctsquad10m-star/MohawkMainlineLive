@@ -171,11 +171,10 @@
   }
 
   function nearbyCorridor(lat, lon, favoriteOnly = false) {
-    if (favoriteOnly && !favoriteCore.withinRouteEnds(lat, lon)) return null;
+    if (favoriteOnly) return favoriteCore.nearAlertRoute(lat, lon, corridorSegments);
     const scale = Math.cos(lat * Math.PI / 180);
     let best = null, bestDistance = 1.0;
     for (const segment of corridorSegments) {
-      if (favoriteOnly && !segment.favoriteAlert) continue;
       const ax = (segment.start[0] - lon) * scale * 69.17, ay = (segment.start[1] - lat) * 69.17;
       const bx = (segment.end[0] - lon) * scale * 69.17, by = (segment.end[1] - lat) * 69.17;
       if (Math.min(Math.abs(ax), Math.abs(bx)) > 3 && ax * bx > 0) continue;

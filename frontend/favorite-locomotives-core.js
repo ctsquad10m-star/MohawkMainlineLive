@@ -11,13 +11,39 @@
   }
   const unitLabel = key => String(key).replace(/(\D+)(\d+)$/, '$1 $2');
   const entryKey = entry => entry?.kind === 'Heritage Units sighting' ? unitKey(entry.title) : null;
-  const mainSubdivisions = new Set(['ERIE WEST', 'BUFFALO TERMINAL', 'ROCHESTER', 'SYRACUSE TERMINAL', 'MOHAWK', 'SELKIRK', 'CASTLETON', 'CATLETON', 'RIVER', 'BERGEN', 'NORTHERN BRANCH', 'PASSAIC AND HARSIMUS', 'PASSAIC AND HARSIMUS LINE']);
+  const mainSubdivisions = new Set(['ERIE WEST', 'BUFFALO TERMINAL', 'ROCHESTER', 'SYRACUSE TERMINAL', 'MOHAWK', 'SELKIRK', 'CASTLETON', 'CATLETON', 'RIVER', 'BERGEN', 'NORTHERN BRANCH', 'PASSAIC AND HARSIMUS', 'PASSAIC AND HARSIMUS LINE', 'BERKSHIRE', 'BOSTON']);
   function mainRouteFeature(properties = {}) {
-    return ['NY', 'NJ', 'PA'].includes(properties.STATEAB) && ['CSXT', 'CSAO'].includes(properties.RROWNER1) && mainSubdivisions.has(properties.SUBDIV);
+    const owner = ['CSXT', 'CSAO'].includes(properties.RROWNER1) || (properties.STATEAB === 'MA' && properties.SUBDIV === 'BOSTON' && properties.RROWNER1 === 'MBTA');
+    return ['NY', 'NJ', 'PA', 'MA'].includes(properties.STATEAB) && owner && mainSubdivisions.has(properties.SUBDIV);
   }
   function withinRouteEnds(lat, lon) {
     // Approximately one mile of tolerance at North East PA and the South Kearny terminal.
     return Number.isFinite(lat) && Number.isFinite(lon) && lon >= -79.86 && lat >= 40.72 && (lat >= 40.76 || lon >= -74.14);
+  }
+  function alertSegments(geojson) {
+    if (geojson?.type !== 'FeatureCollection' || !Array.isArray(geojson.features) || !geojson.features.length || geojson.exceededTransferLimit) throw new Error('Alert route geometry unavailable');
+    return geojson.features.filter(feature => mainRouteFeature(feature.properties)).flatMap(feature => {
+      const geometry = feature.geometry;
+      const paths = geometry?.type === 'LineString' ? [geometry.coordinates] : geometry?.type === 'MultiLineString' ? geometry.coordinates : [];
+      return paths.flatMap(path => path.slice(1).map((end, index) => ({ start: path[index], end, name: feature.properties.SUBDIV, favoriteAlert: true })));
+    });
+  }
+  function nearAlertRoute(lat, lon, segments) {
+    if (!withinRouteEnds(lat, lon)) return null;
+    const scale = Math.cos(lat * Math.PI / 180);
+    let best = null, bestDistance = 1;
+    for (const segment of segments) {
+      if (!segment.favoriteAlert) continue;
+      const ax = (segment.start[0] - lon) * scale * 69.17, ay = (segment.start[1] - lat) * 69.17;
+      const bx = (segment.end[0] - lon) * scale * 69.17, by = (segment.end[1] - lat) * 69.17;
+      if (Math.min(Math.abs(ax), Math.abs(bx)) > 3 && ax * bx > 0) continue;
+      if (Math.min(Math.abs(ay), Math.abs(by)) > 3 && ay * by > 0) continue;
+      const dx = bx - ax, dy = by - ay, length = dx * dx + dy * dy;
+      const t = length ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length)) : 0;
+      const distance = Math.hypot(ax + t * dx, ay + t * dy);
+      if (distance < bestDistance) { bestDistance = distance; best = segment.name; }
+    }
+    return best;
   }
   function createWatcher() {
     let baseline = false;
@@ -47,5 +73,5 @@
       },
     };
   }
-  return { unitKey, unitLabel, entryKey, mainRouteFeature, withinRouteEnds, createWatcher };
+  return { unitKey, unitLabel, entryKey, mainRouteFeature, withinRouteEnds, alertSegments, nearAlertRoute, createWatcher };
 });

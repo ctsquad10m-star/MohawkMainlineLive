@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const code = fs.readFileSync('frontend/app-push.js', 'utf8');
 
-function setup({ embedded = false, apple = false, ipadDesktop = false, installed = false, supported = true } = {}) {
+function setup({ embedded = false, apple = false, ipadDesktop = false, installed = false, supported = true, alertStatus } = {}) {
   const elements = Object.fromEntries(['phonePushStatus', 'phonePushConnect', 'phonePushDirect', 'phonePushPrompt', 'phonePushInstall'].map(id => [id, { hidden: id !== 'phonePushStatus' && id !== 'phonePushDirect', textContent: '', addEventListener(type, handler) { this[type] = handler; } }]));
   const scripts = [], observers = {}, timers = new Map();
   const sdk = { initCount: 0, optInCount: 0, User: { PushSubscription: { id: null, token: null, optedIn: false, optIn() { sdk.optInCount++; }, addEventListener(event, listener) { observers.subscription = listener; } } }, Notifications: { addEventListener(event, listener) { observers.permission = listener; } }, async init(options) { this.initCount++; this.options = options; } };
@@ -12,8 +12,9 @@ function setup({ embedded = false, apple = false, ipadDesktop = false, installed
   if (supported) { window.PushManager = {}; window.Notification = {}; }
   const context = {
     window, navigator: { userAgent: apple ? 'iPhone' : 'browser', platform: ipadDesktop ? 'MacIntel' : '', maxTouchPoints: ipadDesktop ? 5 : 0, ...(supported ? { serviceWorker: {} } : {}) },
-    document: { getElementById: id => elements[id] ||= { hidden: true }, createElement: () => ({}), head: { append(script) { scripts.push(script); } }, addEventListener(event, listener) { observers.visibility = listener; } },
-    Notification: { permission: 'default' }, location: { href: 'https://ctsquad10m-star.github.io/MohawkMainlineLive/map-embed.html#settings', reload() {} },
+    document: { getElementById: id => elements[id] ||= { hidden: true }, createElement: () => ({}), head: { append(script) { scripts.push(script); } }, addEventListener(event, listener) { observers[event] = listener; } },
+    Notification: { permission: 'default' }, location: { href: 'https://ctsquad10m-star.github.io/MohawkMainlineLive/map-embed.html#settings', hash: alertStatus ? '#settings' : '', reload() {} },
+    fetch: async () => ({ ok: true, json: async () => alertStatus }), AbortSignal,
     isSecureContext: true, matchMedia: () => ({ matches: installed }), URL,
     setTimeout(fn) { timers.set(1, fn); return 1; }, clearTimeout(id) { timers.delete(id); },
   };
@@ -29,6 +30,19 @@ test('embedded and unsupported devices do not load SDK or request permission', (
   const unsupported = setup({ supported: false });
   assert.equal(unsupported.elements.phonePushConnect.hidden, true);
   assert.match(unsupported.elements.phonePushStatus.textContent, /unavailable/);
+});
+test('automatic sender availability is independent of device enrollment and reports missing activation or errors', async () => {
+  for (const [alertStatus, expected] of [
+    [{ configured: false, state: 'needs_key' }, /waiting for activation/],
+    [{ configured: true, state: 'watching' }, /configured for all subscribed devices/],
+    [{ configured: true, state: 'error' }, /service error/],
+    [{ configured: true, state: 'no_subscribers' }, /no subscribed recipients/],
+  ]) {
+    const page = setup({ alertStatus });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(page.elements.heritagePushStatus.textContent, expected);
+    assert.equal(page.scripts.length, 0, 'availability check does not initialize push SDK');
+  }
 });
 test('iPhone and desktop-mode iPad require Home Screen; installed web apps may connect', () => {
   for (const options of [{ apple: true }, { ipadDesktop: true }]) {

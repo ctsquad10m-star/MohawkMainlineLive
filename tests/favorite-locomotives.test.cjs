@@ -28,11 +28,13 @@ test('real corridor geometry includes the selected main route and excludes other
     ['Fairport', 43.1027, -77.4412], ['Utica station', 43.104, -75.2239],
     ['Herkimer', 43.023, -74.987], ['Selkirk main line', 42.55571, -73.83332],
     ['Bergenfield', 40.9297, -73.9964], ['South Kearny', 40.742, -74.105],
+    ['Westfield MA', 42.125, -72.749], ['Springfield MA', 42.105, -72.594],
+    ['Worcester MA', 42.260, -71.794], ['Boston South Station', 42.3519, -71.0552],
   ]) assert.ok(nearby(lat, lon, true), place + ' qualifies');
   for (const [place, lat, lon] of [
     ['Fostoria OH', 41.1535, -83.4077], ['Erie PA west of endpoint', 42.12, -80.08],
     ['NYSW Utica branch', 42.2376, -75.846347], ['NYSW New Jersey', 41.066465, -74.6659],
-    ['NYSW Southern Tier', 41.99863, -75.585518], ['Boston', 42.35, -71.06],
+    ['NYSW Southern Tier', 41.99863, -75.585518], ['Boston unrelated north route', 42.43, -71.04],
     ['Massena', 44.92, -74.89], ['Bayonne south of yard', 40.665, -74.116],
   ]) assert.equal(nearby(lat, lon, true), null, place + ' does not qualify');
   assert.equal(core.mainRouteFeature({ SUBDIV: 'NYS&W / MOHAWK', STATEAB: 'NY', RROWNER1: 'CSXT' }), false);

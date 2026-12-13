@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="UCA TRACKR">
   <link rel="manifest" href="manifest.webmanifest?v=1">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <script src="app-push.js?v=subscription-recovery" defer></script>
+  <script src="app-push.js?v=heritage-broadcast" defer></script>
   <link rel="stylesheet" href="app-shell.css?v=favorites">
   <link rel="stylesheet" href="app-preferences.css?v=phone-push">
   <link rel="stylesheet" href="detector-timer.css?v=axle-artwork">
@@ -88,7 +88,7 @@
           </div>
         </article>
       </section>
-      <section id="panel-map" class="app-panel map-panel" aria-label="Live train map"><iframe id="mapFrame" src="map-view.html?v=favorites" title="Mohawk Mainline live train map" allow="fullscreen" loading="eager"></iframe></section>
+      <section id="panel-map" class="app-panel map-panel" aria-label="Live train map"><iframe id="mapFrame" src="map-view.html?v=boston-alerts" title="Mohawk Mainline live train map" allow="fullscreen" loading="eager"></iframe></section>
       <section id="panel-trains" class="app-panel trains-panel" aria-labelledby="title-trains" hidden>
         <h1 id="title-trains">Trains</h1>
 
@@ -108,7 +108,7 @@
               <p id="favoriteStatus" role="status"></p>
               <p id="favoriteEmpty">No favorite locomotives yet. Follow a report below or enter a unit here.</p>
               <ul id="favoriteUnitList" class="favorite-unit-list"></ul>
-              <p class="favorite-help">Alerts cover new reports near the main route from North East, PA, through Buffalo, Utica and Selkirk to the River Line and South Kearny, NJ. NYS&amp;W branches are excluded. Alerts work while this site is open; sightings are not live positions.</p>
+              <p class="favorite-help">Favorite alerts cover new reports near the North East, PA–Boston main route, plus the River Line to South Kearny, NJ. NYS&amp;W branches are excluded. Favorite highlights work while this site is open; phone alerts cover all qualifying reports. Sightings are not live positions.</p>
             </details>
           </div>
           <p id="mapTrainSearchStatus" role="status" hidden></p>
@@ -154,7 +154,7 @@
             <label class="preference-row"><span>New Heritage Units reports<small>Shows new map reports while the app is open.</small></span>
               <input name="alerts" type="checkbox" role="switch">
             </label>
-            <label class="preference-row"><span>Favorite locomotive alerts<small>New reports on the North East PA–South Kearny main route while the app is open. Manage followed units in Trains.</small></span>
+            <label class="preference-row"><span>Favorite locomotive alerts<small>In-app alerts for followed units on the North East PA–Boston route and River Line to South Kearny. Manage followed units in Trains.</small></span>
               <input name="favoriteAlerts" type="checkbox" role="switch">
             </label>
           </fieldset>
@@ -165,7 +165,8 @@
         </form>
         <section id="phonePushSettings" class="phone-push-settings" aria-labelledby="phonePushTitle">
           <h2 id="phonePushTitle">Phone notifications</h2>
-          <p>Connect this device to receive UCA TRACKR push notifications. Automatic train alerts are not active yet.</p>
+          <p>Receive new Heritage Units reports near the main route from North East, PA, to Boston, plus the River Line to South Kearny, NJ. Phone alerts cover all qualifying units, including units you have not favorited.</p>
+          <p id="heritagePushStatus" role="status">Checking automatic train alert availability…</p>
           <p id="phonePushStatus" role="status">Open this page directly to set up phone notifications.</p>
           <a id="phonePushDirect" href="map-embed.html#settings" target="_blank" rel="noopener">Open notification setup ↗</a>
           <div id="phonePushInstall" hidden>
@@ -176,6 +177,7 @@
           <div id="phonePushPrompt" hidden><div class="onesignal-customlink-container"></div></div>
           <details id="phonePushDiagnostics" hidden><summary>Connection details</summary><p id="phonePushConnectionDetails"></p></details>
           <p id="phonePushHelp" class="phone-push-help">Allow notifications when prompted. You can manage lock-screen display, sounds and Focus in your device settings.</p>
+          <p class="phone-push-help">Reports are checked on a roughly five-minute schedule. Delivery depends on source updates, subscription, connectivity and device settings. Use the subscription control to unsubscribe; the favorite alert switch controls in-app alerts only.</p>
         </section>
       </section>
     </main>
@@ -207,7 +209,7 @@
   </div>
   <script src="camera-stream.js?v=simple-recovery"></script>
   <script src="app-cameras.js?v=bergenfield-camera"></script>
-  <script src="favorite-locomotives-core.js?v=1"></script>
+  <script src="favorite-locomotives-core.js?v=boston-alerts"></script>
   <script src="app-favorites.js?v=1"></script>
   <script src="app-trains.js?v=favorites"></script>
   <script src="app-preferences.js?v=favorites"></script>

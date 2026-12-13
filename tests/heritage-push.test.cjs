@@ -1,0 +1,103 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const core = require('../frontend/favorite-locomotives-core.js');
+const { allowedReport, collectEvents, messageFor, run } = require('../backend/heritage-push.cjs');
+const now = Date.now();
+const report = (id, extra = {}) => ({ id, loco: 'CSXT1976 - Heritage', train: 'CSX M001', direction: 'East', spottedOn: Math.floor(now / 1000) - 60, ...extra });
+const location = (reports, extra = {}) => ({ lat: 43.104, lon: -75.224, name: 'Utica, NY', reports, ...extra });
+const data = locations => ({ raw: { map: locations } });
+const geometry = { type: 'FeatureCollection', features: [
+  { properties: { STATEAB: 'NY', SUBDIV: 'MOHAWK', RROWNER1: 'CSXT' }, geometry: { type: 'LineString', coordinates: [[-75.24, 43.104], [-75.20, 43.104]] } },
+  { properties: { STATEAB: 'MA', SUBDIV: 'BOSTON', RROWNER1: 'MBTA' }, geometry: { type: 'LineString', coordinates: [[-71.07, 42.352], [-71.04, 42.352]] } },
+] };
+function fixture(t) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mohawk-heritage-push-'));
+  t.after(() => { for (const name of fs.readdirSync(directory)) fs.unlinkSync(path.join(directory, name)); fs.rmdirSync(directory); });
+  const options = { dataFile: path.join(directory, 'reports.json'), geometryFile: path.join(directory, 'route.json'), stateFile: path.join(directory, 'history.json'), statusFile: path.join(directory, 'status.json'), now, apiKey: 'private-test-key', log() {} };
+  fs.writeFileSync(options.geometryFile, JSON.stringify(geometry));
+  const setData = value => fs.writeFileSync(options.dataFile, JSON.stringify(value));
+  return { options, setData, status: () => JSON.parse(fs.readFileSync(options.statusFile)), state: () => JSON.parse(fs.readFileSync(options.stateFile)) };
+}
+const accepted = async () => ({ ok: true, json: async () => ({ id: 'notification-id' }) });
+test('report collection applies main-route geometry, railroad exclusions and stable identities', () => {
+  const segments = core.alertSegments(geometry);
+  const events = collectEvents(data([
+    location([report('utica'), report('utica'), report('ns', { loco: 'NS8104' }), report('ns-operator', { train: 'NS 269' }), report('unknown-time', { spottedOn: null })]),
+    location([report('boston', { loco: 'BNSF537' })], { lat: 42.352, lon: -71.055, name: 'Boston, MA' }),
+    location([report('outside')], { lat: 44, lon: -76 }),
+  ]), segments);
+  assert.deepEqual(events.map(event => event.unit).sort(), ['BNSF537', 'CSX1976']);
+  assert.equal(allowedReport(report('foreign', { loco: 'BNSF537' })), true);
+  for (const train of ['UP Z123', 'CN 123', 'CPKC 234', 'MHWA 250', 'Norfolk Southern 269', 'Wheeling & Lake Erie 262']) assert.equal(allowedReport(report('excluded', { train })), false, train);
+  const event = events.find(event => event.unit === 'CSX1976');
+  assert.equal(event.key, collectEvents(data([location([report('utica')])]), segments)[0].key);
+  const payload = messageFor(event);
+  assert.deepEqual(payload.included_segments, ['Subscribed Users']);
+  assert.equal(payload.target_channel, 'push');
+  assert.equal(payload.filters, undefined, 'not restricted to favorite units');
+  assert.equal(payload.isIos, undefined, 'no platform restriction excludes web iPhone or Windows subscribers');
+  assert.match(payload.contents.en, /CSX 1976 reported near Utica, NY.*East/);
+  assert.match(payload.idempotency_key, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(messageFor(event).idempotency_key, payload.idempotency_key);
+});
+test('first run baselines silently; new reports notify once and state does not expose credentials', async t => {
+  const f = fixture(t); let sends = 0;
+  f.setData(data([location([report('initial')])]));
+  const fetcher = async (url, request) => { sends++; assert.equal(request.headers.Authorization, 'Key private-test-key'); return accepted(); };
+  assert.equal((await run({ ...f.options, fetcher })).state, 'baseline');
+  assert.equal(sends, 0);
+  f.setData(data([location([report('initial'), report('new')])]));
+  assert.equal((await run({ ...f.options, fetcher })).submitted, 1);
+  assert.equal((await run({ ...f.options, fetcher })).submitted, 0);
+  assert.equal(sends, 1);
+  assert.doesNotMatch(JSON.stringify(f.status()) + JSON.stringify(f.state()), /private-test-key|Authorization/);
+});
+test('missing key and stale/future reports never generate a backlog of notifications', async t => {
+  const f = fixture(t); let sends = 0;
+  const fetcher = async () => { sends++; return accepted(); };
+  f.setData(data([location([report('seen-without-key')])]));
+  assert.equal((await run({ ...f.options, apiKey: '', fetcher })).state, 'needs_key');
+  f.setData(data([location([
+    report('seen-without-key'), report('old', { spottedOn: Math.floor(now / 1000) - 3601 }),
+    report('future', { spottedOn: Math.ceil(now / 1000) + 301 }),
+    report('other-railroad', { loco: 'UP1988' }),
+  ])]));
+  await run({ ...f.options, fetcher });
+  assert.equal(sends, 0);
+});
+test('network uncertainty reuses the same message key; partial successes remain recorded', async t => {
+  const f = fixture(t); f.setData(data([])); await run(f.options);
+  f.setData(data([location([report('a'), report('b')])]));
+  const keys = []; let calls = 0;
+  const failed = async (url, request) => { keys.push(JSON.parse(request.body).idempotency_key); if (++calls === 2) throw new Error('timeout'); return accepted(); };
+  await assert.rejects(run({ ...f.options, fetcher: failed }), /could not be reached/);
+  assert.equal(f.status().state, 'error');
+  assert.equal(Object.keys(f.state().seen).length, 1);
+  await run({ ...f.options, fetcher: async (url, request) => { keys.push(JSON.parse(request.body).idempotency_key); return accepted(); } });
+  assert.equal(keys[1], keys[2], 'ambiguous request retry cannot create a second push');
+  assert.equal(Object.keys(f.state().seen).length, 2);
+});
+test('HTTP credential errors do not consume reports; zero subscribers are handled without replay', async t => {
+  const f = fixture(t); f.setData(data([])); await run(f.options);
+  f.setData(data([location([report('new')])]));
+  await assert.rejects(run({ ...f.options, fetcher: async () => ({ ok: false, status: 401 }) }), /HTTP 401/);
+  assert.equal(Object.keys(f.state().seen).length, 0);
+  const noSubscribers = async () => ({ ok: true, json: async () => ({ id: '', errors: ['All included players are not subscribed'] }) });
+  assert.equal((await run({ ...f.options, fetcher: noSubscribers })).state, 'no_subscribers');
+  let sends = 0;
+  await run({ ...f.options, fetcher: async () => { sends++; return accepted(); } });
+  assert.equal(sends, 0);
+});
+test('bursts are bounded per refresh and remaining fresh reports drain on subsequent refreshes', async t => {
+  const f = fixture(t); f.setData(data([])); await run(f.options);
+  f.setData(data([location(Array.from({ length: 12 }, (_, i) => report('new-' + i)))]));
+  assert.equal((await run({ ...f.options, fetcher: accepted })).submitted, 10);
+  assert.equal((await run({ ...f.options, fetcher: accepted })).submitted, 2);
+});
+test('malformed source never produces notifications and publishes a service error status', async t => {
+  const f = fixture(t); f.setData({ raw: { map: null } });
+  await assert.rejects(run({ ...f.options, fetcher: accepted }), /no valid map reports/);
+  assert.equal(f.status().state, 'error');
+  assert.equal(fs.existsSync(f.options.stateFile), false);
+});
