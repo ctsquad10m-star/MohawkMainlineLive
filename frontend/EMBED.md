@@ -4,7 +4,7 @@ Publish the complete `frontend` directory through GitHub Pages. In Google Sites,
 
 https://ctsquad10m-star.github.io/MohawkMainlineLive/map-embed.html
 
-Resize the embed to give the map and navigation as much height as possible; allow at least 650 px when practical. The six-button navigation stays within the embed: Train timer, Cameras, Map, Trains, Train log, Settings. The Trains page contains active map trains. The dedicated Train Log page (`#train-log`) is intentionally blank for now and does not request external log data. The YouTube, TikTok, and Broadcastify links open their external sites in a new tab.
+Resize the embed to give the map and navigation as much height as possible; allow at least 650 px when practical. The six-button navigation stays within the embed: Train timer, Cameras, Map, Trains, Train log, Settings. The Trains page contains active map trains. The Train Log page (`#train-log`) embeds the Google Sheets read-only HTML views in two stacked cards: Utica first (sheet tab `794832406`), then Fairport. The frames have responsive widths, their own spreadsheet scrolling, and lazy loading; each card also links to the original sheet in a new tab. Google Sheets controls the embedded document's layout and sharing permissions. The YouTube, TikTok, and Broadcastify links open their external sites in a new tab.
 
 For a custom HTML embed, use:
 

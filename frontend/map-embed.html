@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>UCA TRACKR</title>
-  <link rel="stylesheet" href="app-shell.css?v=train-log-page">
+  <link rel="stylesheet" href="app-shell.css?v=embedded-train-logs">
   <link rel="stylesheet" href="app-preferences.css?v=camera-alerts">
   <link rel="stylesheet" href="detector-timer.css?v=axle-artwork">
 </head>
@@ -96,7 +96,17 @@
           <div id="mapTrainList" class="map-train-list"></div>
         </article>
       </section>
-      <section id="panel-train-log" class="app-panel trains-panel train-log-panel" aria-label="Train Log" hidden></section>
+      <section id="panel-train-log" class="app-panel trains-panel train-log-panel" aria-labelledby="title-train-logs" hidden>
+        <h1 id="title-train-logs">Train Logs</h1>
+        <article class="trains-card train-log-embed" aria-labelledby="title-utica-log">
+          <header><h2 id="title-utica-log">Utica Train Log</h2><a class="train-log-open" href="https://docs.google.com/spreadsheets/d/1yDrFVGKd3U5iLUW11Rh5yXFyzbAKwg3mJr2WVbjyOoA/edit?gid=794832406#gid=794832406" target="_blank" rel="noopener noreferrer">Open sheet ↗</a></header>
+          <iframe class="train-log-frame" src="https://docs.google.com/spreadsheets/d/1yDrFVGKd3U5iLUW11Rh5yXFyzbAKwg3mJr2WVbjyOoA/htmlembed?gid=794832406&widget=true&headers=false" title="Utica NY train log spreadsheet" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </article>
+        <article class="trains-card train-log-embed" aria-labelledby="title-fairport-log">
+          <header><h2 id="title-fairport-log">Fairport Train Log</h2><a class="train-log-open" href="https://docs.google.com/spreadsheets/d/1yheDq3Q3XamdqQq2VRddCJVI0n2dJDZ2EaQDie2yFM0/edit?usp=drivesdk" target="_blank" rel="noopener noreferrer">Open sheet ↗</a></header>
+          <iframe class="train-log-frame" src="https://docs.google.com/spreadsheets/d/1yheDq3Q3XamdqQq2VRddCJVI0n2dJDZ2EaQDie2yFM0/htmlembed?widget=true&headers=false" title="Fairport NY train log spreadsheet" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </article>
+      </section>
       <section id="panel-settings" class="app-panel settings-panel" aria-labelledby="title-settings" hidden>
         <h1 id="title-settings">Settings</h1>
         <form id="appPreferences">
