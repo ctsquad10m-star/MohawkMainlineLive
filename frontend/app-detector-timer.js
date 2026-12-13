@@ -61,13 +61,13 @@
   function render() {
     if (!data) return;
     reports.innerHTML = state.reports.length ? state.reports.map((report, index) => {
-      const detector = detectorFor(report), color = colors[index];
-      return '<article class="detector-report" style="--timer-color:' + color + '"><h2>' +
-        (core.isAmtrak(report.axles) ? 'Amtrak · ' : '') + escape(detector.name) + ' · Track ' + escape(report.track) + '</h2><p>QC ' + detector.mp.toFixed(1) + ' → Utica QC 237.5' + '</p><strong data-countdown="' + escape(report.id) + '">' +
+      const detector = detectorFor(report), color = colors[index], appearance = core.trainAppearance(report.axles);
+      return '<article class="detector-report" style="--timer-color:' + color + '"><header class="detector-report-heading"><img class="detector-report-image" src="' + appearance.image + '" alt="Representative ' + appearance.label + ' locomotive" width="54" height="66"><div><h2>' +
+        appearance.label + ' · ' + escape(detector.name) + ' · Track ' + escape(report.track) + '</h2><p>QC ' + detector.mp.toFixed(1) + ' → Utica QC 237.5' + '</p><small>Representative image · axle-count estimate</small></div></header><strong data-countdown="' + escape(report.id) + '">' +
         countdown(report) + '</strong><progress max="1" value="' + core.progress(report) + '" aria-label="Estimated progress"></progress><p>' +
         escape(report.basis) + ' · ' + report.speedEstimate.toFixed(1) + ' mph' + (report.sampleCount ? ' · ' + report.sampleCount + ' confirmed passes' : '') +
         '</p><p data-arrival="' + escape(report.id) + '"></p><p>' +
-        (report.axles ? report.axles + ' axles' : 'Axles unspecified') + '</p>' +
+        (report.axles ? escape(report.axles) + ' axles' : 'Axles unspecified') + '</p>' +
         (report.notes ? '<p>' + escape(report.notes) + '</p>' : '') +
         '<div class="report-actions"><button data-action="pause" data-id="' + escape(report.id) + '">' +
         (report.pausedAt ? 'Resume' : 'Pause') + '</button><button data-action="pass" data-id="' + escape(report.id) +
@@ -75,8 +75,8 @@
         '">Remove</button></div></article>';
     }).join('') : '<p>No timers yet. Choose a detector and track to add a train.</p>';
     dock.innerHTML = state.reports.map((report, index) => {
-      const d = detectorFor(report);
-      return '<a href="#scanner" data-timer-widget="' + escape(report.id) + '" style="--timer-color:' + colors[index] + '"><img class="detector-widget-image" src="' + (core.isAmtrak(report.axles) ? 'images/amtrak-standard-front-102.png' : 'images/heritage-default.png') + '" alt=""><span>' + (core.isAmtrak(report.axles) ? 'Amtrak · ' : '') + escape(d.name) + ' · Track ' +
+      const d = detectorFor(report), appearance = core.trainAppearance(report.axles);
+      return '<a href="#scanner" data-timer-widget="' + escape(report.id) + '" style="--timer-color:' + colors[index] + '"><img class="detector-widget-image" src="' + appearance.image + '" alt=""><span>' + appearance.label + ' · ' + escape(d.name) + ' · Track ' +
         escape(report.track) + '</span><strong data-countdown="' + escape(report.id) + '">' + countdown(report) +
         '</strong><small data-milepost="' + escape(report.id) + '"></small></a>';
     }).join('');
@@ -113,21 +113,24 @@
     if (!mapReady) return;
     for (const [id,marker] of markers) if (!state.reports.some(r => r.id === id)) { marker.remove(); markers.delete(id); }
     state.reports.forEach((report,index) => {
+      const appearance = core.trainAppearance(report.axles);
       let marker = markers.get(report.id);
       if (!marker) {
         const el = document.createElement('div');
         el.className = 'detector-train';
         const image = document.createElement('img');
-        image.src = core.isAmtrak(report.axles) ? 'images/amtrak-standard-front-102.png' : 'images/heritage-default.png';
+        image.src = appearance.image;
         image.alt = '';
         image.width = 26; image.height = 32;
         el.append(image);
         el.setAttribute('role', 'img');
-        el.setAttribute('aria-label', (core.isAmtrak(report.axles) ? 'Amtrak, ' : '') + detectorFor(report).name + ', track ' + report.track + ', estimated train location');
         marker = new maplibregl.Marker({element:el}).setLngLat(detectorFor(report).route[0]).addTo(map);
         markers.set(report.id,marker);
       }
-      marker.getElement().style.setProperty('--timer-color',colors[index]);
+      const el = marker.getElement(), image = el.querySelector('img');
+      if (image.getAttribute('src') !== appearance.image) image.src = appearance.image;
+      el.setAttribute('aria-label', appearance.label + ', ' + detectorFor(report).name + ', track ' + report.track + ', estimated train location');
+      el.style.setProperty('--timer-color',colors[index]);
     });
   }
   form.addEventListener('submit', event => {

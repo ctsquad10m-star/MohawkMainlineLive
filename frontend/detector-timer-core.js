@@ -21,10 +21,16 @@ function routePoint(route,fraction){
  const wanted=total*Math.max(0,Math.min(1,fraction));let i=lengths.findIndex(d=>d>=wanted);if(i<0)return route.at(-1);
  const before=i?lengths[i-1]:0,t=(wanted-before)/(lengths[i]-before||1);return route[i].map((v,k)=>v+(route[i+1][k]-v)*t);
 }
-function isAmtrak(axles){return [24,28,56,58].includes(Number(axles));}
+function isAmtrak(axles){return [24,28,48,52,56,58].includes(Number(axles));}
+function trainAppearance(axles){
+ if(isAmtrak(axles))return {type:'amtrak',label:'Amtrak',image:'images/amtrak-standard-front-102.png'};
+ const count=Number(axles);
+ if(Number.isInteger(count)&&count>0)return {type:'csx',label:'CSX',image:'images/heritage-csx.png'};
+ return {type:'unknown',label:'Train',image:'images/heritage-default.png'};
+}
 function isApproaching(report,now=Date.now()){
  const remaining=report.started+report.duration-now;
  return !report.pausedAt && remaining>0 && remaining<=120000;
 }
-return {estimate,progress,routePoint,stationMp,isAmtrak,isApproaching};
+return {estimate,progress,routePoint,stationMp,isAmtrak,trainAppearance,isApproaching};
 });

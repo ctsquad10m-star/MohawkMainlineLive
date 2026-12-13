@@ -26,9 +26,20 @@ test('slider range ceiling keeps the earliest estimate within its planning range
  assert(estimate.latest>estimate.duration);
 });
 
-test('axle rule recognizes only the requested Amtrak counts, including restored strings',()=>{
- for(const axles of [24,28,56,58,'24'])assert.equal(core.isAmtrak(axles),true);
+test('axle rule includes corridor Amtrak and Lake Shore Limited patterns, including restored strings',()=>{
+ for(const axles of [24,28,48,52,56,58,'24','52'])assert.equal(core.isAmtrak(axles),true);
  for(const axles of [null,undefined,0,20,32,100])assert.equal(core.isAmtrak(axles),false);
+});
+test('timer artwork distinguishes passenger patterns, freight counts and unspecified axles',()=>{
+ for(const axles of [24,28,48,52,56,58,'52']){
+  const appearance=core.trainAppearance(axles);
+  assert.equal(appearance.type,'amtrak');assert.equal(appearance.image,'images/amtrak-standard-front-102.png');
+ }
+ for(const axles of [20,32,60,100,286,'400']){
+  const appearance=core.trainAppearance(axles);
+  assert.equal(appearance.label,'CSX');assert.equal(appearance.image,'images/heritage-csx.png');
+ }
+ for(const axles of [null,undefined,'',0,-1,28.5,'bad',Infinity])assert.equal(core.trainAppearance(axles).type,'unknown');
 });
 test('arrival cue is active only in the last two minutes of a running estimate',()=>{
  const report={started:1000,duration:300000};

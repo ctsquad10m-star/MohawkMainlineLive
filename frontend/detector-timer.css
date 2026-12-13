@@ -46,3 +46,7 @@
 [data-reduced-effects] .is-approaching,[data-page-hidden] .is-approaching{animation:none}
 @media(prefers-reduced-motion:reduce){.detector-report.is-approaching,.detector-dock a.is-approaching{animation:none}}
 .detector-widget-image{float:right;width:25px;height:30px;object-fit:contain;margin-left:5px}
+.detector-report-heading{display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:10px;margin-bottom:10px}
+.detector-report-image{display:block;width:54px;height:66px;object-fit:contain;padding:3px;border:1px solid #a7d3ef35;border-radius:10px;background:#0a1a2899}
+.detector-report-heading p{margin:4px 0}
+.detector-report-heading small{display:block;font-size:10px;line-height:1.35;color:var(--app-muted,#bdd0e0)}
