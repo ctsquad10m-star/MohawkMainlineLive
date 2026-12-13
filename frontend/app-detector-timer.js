@@ -36,6 +36,13 @@
         Number.isFinite(r.duration) && r.duration > 0 && Number.isFinite(r.earliest) && Number.isFinite(r.latest) &&
         Number.isFinite(r.speedEstimate) && typeof r.notes === 'string' && r.notes.length <= 240 &&
         (!r.pausedAt || Number.isFinite(r.pausedAt) && r.pausedAt >= r.started)).slice(0,5) : [];
+      for (const report of state.reports) {
+        if (report.timingAdjustment !== 120000) {
+          const adjustment = 120000 - (report.timingAdjustment || 0);
+          for (const field of ['duration', 'earliest', 'latest']) report[field] += adjustment;
+          report.timingAdjustment = 120000;
+        }
+      }
     } catch { /* A blocked or empty store still allows timers for this visit. */ }
   }
   function save() {
@@ -145,8 +152,8 @@
       started:Date.now()};
     report.observedAt = report.started;
     const estimate = core.estimate(report,state.history);
-    Object.assign(report,{duration:estimate.duration,earliest:estimate.earliest,latest:estimate.latest,
-      speedEstimate:estimate.speed,basis:'Selected speed',sampleCount:0});
+    Object.assign(report,{timingAdjustment:120000,duration:estimate.duration,earliest:estimate.earliest,latest:estimate.latest,
+      speedEstimate:estimate.speed,basis:'Selected speed + 2 min correction',sampleCount:0});
     state.reports.push(report);
     save(); render();
     feedback.textContent = state.reports.length === 5 ? 'Five timers active. Remove or confirm a pass to add another.' : 'Timer started. The moving train shows estimated progress.';

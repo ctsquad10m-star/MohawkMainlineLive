@@ -1,9 +1,9 @@
 const assert=require('node:assert/strict'), test=require('node:test'),core=require('../frontend/detector-timer-core');
 test('Utica estimates use rail mileposts and a supplied speed',()=>{
  const estimate=core.estimate({mp:220,speed:35,detector:'herkimer',track:'1'});
- assert.equal(estimate.miles,17.5);assert.equal(estimate.duration,30*60000);
+ assert.equal(estimate.miles,17.5);assert.equal(estimate.duration,32*60000);
  assert(estimate.earliest<estimate.duration && estimate.latest>estimate.duration);
- assert.equal(core.estimate({mp:241.4,speed:39}).duration.toFixed(0),String(6*60000));
+ assert.equal(core.estimate({mp:241.4,speed:39}).duration.toFixed(0),String(8*60000));
 });
 test('confirmed pass statistics stay detector and track specific',()=>{
  const history=[{detector:'rome',track:'1',mph:30},{detector:'rome',track:'1',mph:40},{detector:'rome',track:'1',mph:35},{detector:'rome',track:'2',mph:70}];
@@ -66,5 +66,6 @@ test('Fort Plain QC 200.7 follows the mapped railway toward Utica',()=>{
  }
  const estimate=core.estimate({...detector,speed:45});
  assert(Math.abs(estimate.miles-36.8)<1e-8);
- assert(Math.abs(estimate.duration-2944000)<1e-6);
+ assert(Math.abs(estimate.duration-3064000)<1e-6);
 });
+
