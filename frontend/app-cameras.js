@@ -28,7 +28,6 @@
   const selected = new Set([0]);
   let pinned = false;
   let miniCamera;
-  let autoplayCamera;
   let collapsed = false;
   let onCameraPage = false;
   let hlsLibrary;
@@ -78,10 +77,8 @@
       const frame = document.createElement('iframe');
       const url = new URL('https://www.youtube.com/embed/' + feed.youtube);
       url.searchParams.set('playsinline', '1');
-      if (autoplayCamera === index) {
-        url.searchParams.set('autoplay', '1');
-        url.searchParams.set('mute', '1');
-      }
+      url.searchParams.set('autoplay', '1');
+      url.searchParams.set('mute', '1');
       frame.title = feed.name + ' live camera';
       frame.allow = 'autoplay; encrypted-media; picture-in-picture';
       frame.allowFullscreen = true;
@@ -204,7 +201,6 @@
   });
   close.addEventListener('click', () => {
     pinned = false;
-    autoplayCamera = undefined;
     updatePanel();
     document.querySelector('[aria-current="page"]')?.focus();
   });
@@ -250,7 +246,7 @@
     dismissApproach();
     selected.clear();
     selected.add(index);
-    miniCamera = autoplayCamera = index;
+    miniCamera = index;
     collapsed = false;
     if (onCameraPage) updatePanel();
     else location.hash = 'cameras';
@@ -264,7 +260,7 @@
     if (event.data?.type !== 'mohawk-open-camera' || document.documentElement.dataset.appPage !== 'map') return;
     const index = feeds.findIndex(feed => feed.name === event.data.name);
     if (index < 0) return;
-    miniCamera = autoplayCamera = index;
+    miniCamera = index;
     pinned = true;
     collapsed = false;
     updatePanel();
