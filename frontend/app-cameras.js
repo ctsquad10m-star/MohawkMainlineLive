@@ -31,12 +31,25 @@
   let collapsed = false;
   let onCameraPage = false;
   let hlsLibrary;
+  let youtubeLibrary;
   const players = feeds.map(feed => {
     const tile = template.content.firstElementChild.cloneNode(true);
     tile.querySelector('h2').textContent = feed.name;
     grid.append(tile);
     return { tile, screen: tile.querySelector('.camera-screen'), error: tile.querySelector('.camera-error'), badge: tile.querySelector('.camera-live') };
   });
+
+  function loadYouTube() {
+    if (window.YT?.Player) return Promise.resolve(window.YT);
+    youtubeLibrary ??= new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://www.youtube.com/iframe_api';
+      window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+      script.onerror = () => reject(new Error('YouTube controls unavailable'));
+      document.head.append(script);
+    });
+    return youtubeLibrary;
+  }
 
   function loadHls() {
     hlsLibrary ??= new Promise((resolve, reject) => {
@@ -54,6 +67,8 @@
   }
 
   function stopPlayer(player) {
+    player.youtube?.destroy();
+    player.youtube = undefined;
     player.stream?.destroy();
     player.stream = undefined;
     player.controls?.remove();
@@ -74,11 +89,13 @@
     player.badge.lastChild.textContent = 'Live';
     player.badge.setAttribute('aria-label', 'Live feed');
     if (feed.youtube) {
+      player.tile.classList.add('camera-feed-youtube');
       const frame = document.createElement('iframe');
       const url = new URL('https://www.youtube.com/embed/' + feed.youtube);
       url.searchParams.set('playsinline', '1');
-      url.searchParams.set('autoplay', '1');
       url.searchParams.set('mute', '1');
+      url.searchParams.set('enablejsapi', '1');
+      if (location.origin !== 'null') url.searchParams.set('origin', location.origin);
       frame.title = feed.name + ' live camera';
       frame.allow = 'autoplay; encrypted-media; picture-in-picture';
       frame.allowFullscreen = true;
@@ -86,6 +103,31 @@
       frame.src = url.href;
       player.media = frame;
       player.screen.prepend(frame);
+      try {
+        const youtube = await loadYouTube();
+        if (player.media !== frame) return;
+        player.youtube = new youtube.Player(frame, {
+          events: {
+            onReady({ target }) {
+              if (player.media !== frame) return;
+              target.mute();
+              const play = document.createElement('button');
+              play.type = 'button';
+              play.className = 'camera-play-muted';
+              play.textContent = 'Play muted';
+              play.setAttribute('aria-label', 'Play ' + feed.name + ' muted');
+              play.addEventListener('click', () => {
+                target.mute();
+                target.playVideo();
+              });
+              player.controls = play;
+              player.tile.querySelector('.camera-feed-heading').append(play);
+            },
+          },
+        });
+      } catch {
+        // The embedded player's own Play and mute controls remain available.
+      }
       return;
     }
 

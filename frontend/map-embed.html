@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <script src="report-preferences-core.js?v=1"></script>
   <script src="app-push.js?v=report-choices" defer></script>
-  <link rel="stylesheet" href="app-shell.css?v=iphone-fill">
+  <link rel="stylesheet" href="app-shell.css?v=camera-play-controls">
   <link rel="stylesheet" href="app-preferences.css?v=report-choices">
   <link rel="stylesheet" href="detector-timer.css?v=axle-artwork">
 </head>
@@ -55,24 +55,27 @@
             </div>
           </header>
           <div id="cameraBody">
-            <div class="camera-options" role="group" aria-label="Select one or more cameras to play muted">
-              <button type="button" data-camera="0" aria-pressed="true">Fairport</button>
-              <button type="button" data-camera="1" aria-pressed="false">I-481</button>
-              <button type="button" data-camera="2" aria-pressed="false">Sauquoit</button>
-              <button type="button" data-camera="3" aria-pressed="false">Utica Station</button>
-              <button type="button" data-camera="4" aria-pressed="false">Deshler, OH</button>
-              <button type="button" data-camera="5" aria-pressed="false">Springfield, MA</button>
-              <button type="button" data-camera="6" aria-pressed="false">Westfield, MA</button>
-              <button type="button" data-camera="7" aria-pressed="false">Fostoria, OH</button>
-              <button type="button" data-camera="8" aria-pressed="false" title="Lake Shore Railway Museum, North East, PA">Lake Shore Railway Museum</button>
-              <button type="button" data-camera="9" aria-pressed="false" title="BigTrainsTV · CSX River Line at CP 10">Bergenfield, NJ</button>
-              <button type="button" data-camera="10" aria-pressed="false" title="Boston and Maine Live · Chester Railway Station &amp; Museum">Chester, MA</button>
-            </div>
+            <details class="camera-picker" open>
+              <summary>Choose cameras</summary>
+              <div class="camera-options" role="group" aria-label="Select one or more cameras">
+                <button type="button" data-camera="0" aria-pressed="true">Fairport</button>
+                <button type="button" data-camera="1" aria-pressed="false">I-481</button>
+                <button type="button" data-camera="2" aria-pressed="false">Sauquoit</button>
+                <button type="button" data-camera="3" aria-pressed="false">Utica Station</button>
+                <button type="button" data-camera="4" aria-pressed="false">Deshler, OH</button>
+                <button type="button" data-camera="5" aria-pressed="false">Springfield, MA</button>
+                <button type="button" data-camera="6" aria-pressed="false">Westfield, MA</button>
+                <button type="button" data-camera="7" aria-pressed="false">Fostoria, OH</button>
+                <button type="button" data-camera="8" aria-pressed="false" title="Lake Shore Railway Museum, North East, PA">Lake Shore Railway Museum</button>
+                <button type="button" data-camera="9" aria-pressed="false" title="BigTrainsTV · CSX River Line at CP 10">Bergenfield, NJ</button>
+                <button type="button" data-camera="10" aria-pressed="false" title="Boston and Maine Live · Chester Railway Station &amp; Museum">Chester, MA</button>
+              </div>
+            </details>
             <p id="cameraEmpty" role="status" hidden>Select a camera to start watching.</p>
             <div id="cameraGrid" class="camera-grid"></div>
             <template id="cameraTemplate">
               <section class="camera-feed" hidden>
-                <h2></h2>
+                <header class="camera-feed-heading"><h2></h2></header>
                 <div class="camera-screen">
                   <span class="camera-live" aria-label="Live feed"><i aria-hidden="true"></i>Live</span>
                 </div>
@@ -224,7 +227,7 @@
   </div>
   <script src="app-report-preferences.js?v=1"></script>
   <script src="camera-stream.js?v=simple-recovery"></script>
-  <script src="app-cameras.js?v=multi-muted"></script>
+  <script src="app-cameras.js?v=manual-multiview"></script>
   <script src="favorite-locomotives-core.js?v=report-choices"></script>
   <script src="app-favorites.js?v=report-choices"></script>
   <script src="app-trains.js?v=report-choices"></script>

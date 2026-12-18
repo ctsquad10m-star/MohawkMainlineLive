@@ -89,6 +89,13 @@ html,body { margin:0; width:100%; height:100%; }
 .camera-screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; background: #030910; }
 .camera-screen :is(iframe, video) { width: 100%; height: 100%; display: block; border: 0; }
 .camera-screen [hidden] { display: none; }
+.camera-feed-youtube .camera-screen { min-height: 200px; }
+.camera-feed-youtube .camera-screen iframe { position: absolute; inset: 0; }
+.camera-feed-youtube .camera-live { display: none; }
+.camera-picker summary { cursor: pointer; padding: 6px 0; font-size: 13px; }
+.camera-feed-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.camera-feed-heading:has(.camera-play-muted) { margin-bottom: 6px; }
+.camera-feed-heading:has(.camera-play-muted) h2 { margin-bottom: 0; }
 .camera-live {
   position: absolute;
   top: 8px;
@@ -145,7 +152,7 @@ html,body { margin:0; width:100%; height:100%; }
 .camera-mini h1 { font-size: 14px; }
 .camera-mini #cameraPin { display: none; }
 .camera-mini .camera-mini-controls, .camera-mini .camera-size, .camera-mini .camera-mini-toolbar { display: flex; }
-.camera-mini .camera-options { display: none; }
+.camera-mini .camera-picker { display: none; }
 .camera-mini-toolbar { display: none; align-items: center; gap: 12px; margin-top: 6px; }
 .camera-stepper { display: flex; gap: 4px; }
 .camera-stepper button { width: 44px; padding: 0; font-size: 24px; }
