@@ -46,37 +46,18 @@ jobs:
 
       - name: Update train data
         id: refresh
-        continue-on-error: ${{ github.event_name == 'push' }}
+        continue-on-error: true
         run: python backend/update_once.py
 
-      - name: Reuse published train data for a website update
-        if: steps.refresh.outcome == 'failure' && github.event_name == 'push'
-        run: |
-          set -euo pipefail
-          base="${{ steps.pages.outputs.base_url }}"
-          for name in trains freight heritage_raw heritage-symbol-routes; do
-            file="frontend/data/$name.json"
-            curl --fail --silent --show-error --location --retry 2 --max-time 20 "$base/data/$name.json" --output "$file.tmp"
-            python -m json.tool "$file.tmp" > /dev/null
-            mv "$file.tmp" "$file"
-          done
-
-      - name: Look up Heritage Units symbol routes
-        if: steps.refresh.outcome == 'success'
-        continue-on-error: true
-        timeout-minutes: 2
-        run: python backend/heritage/symbol_routes.py
-
-      - name: Set up Node for heritage phone alerts
+      - name: Set up Node for train phone alerts
         id: push-node
-        if: steps.refresh.outcome == 'success'
         continue-on-error: true
         uses: actions/setup-node@v6
         with:
           node-version: "24"
 
       - name: Restore phone alert history
-        if: steps.refresh.outcome == 'success'
+        if: steps.push-node.outcome == 'success'
         continue-on-error: true
         uses: actions/cache/restore@v5
         with:
@@ -84,22 +65,51 @@ jobs:
           key: heritage-phone-alerts-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: heritage-phone-alerts-v1-
 
-      - name: Send new heritage train phone alerts
+      - name: Send new train phone alerts
         id: phone-alerts
-        if: steps.refresh.outcome == 'success' && steps.push-node.outcome == 'success'
+        if: steps.push-node.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 4
         env:
           ONESIGNAL_APP_API_KEY: ${{ secrets.ONESIGNAL_APP_API_KEY }}
+          HERITAGE_REFRESHED: ${{ steps.refresh.outputs.heritage_fetched || 'false' }}
         run: node backend/heritage-push.cjs
 
       - name: Save phone alert history
-        if: always() && steps.refresh.outcome == 'success' && hashFiles('.push-state/state.json') != ''
+        if: always() && hashFiles('.push-state/state.json') != ''
         continue-on-error: true
         uses: actions/cache/save@v5
         with:
           path: .push-state
           key: heritage-phone-alerts-v1-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Reuse last published data for unavailable sources
+        if: steps.refresh.outcome == 'failure'
+        env:
+          SITE_BASE: ${{ steps.pages.outputs.base_url }}
+          AMTRAK_UPDATED: ${{ steps.refresh.outputs.amtrak_updated }}
+          HERITAGE_FETCHED: ${{ steps.refresh.outputs.heritage_fetched }}
+          FREIGHT_UPDATED: ${{ steps.refresh.outputs.freight_updated }}
+        run: |
+          set -euo pipefail
+          reuse() {
+            local file="frontend/data/$1.json"
+            curl --fail --silent --show-error --location --retry 2 --max-time 20 "$SITE_BASE/data/$1.json" --output "$file.tmp"
+            python -m json.tool "$file.tmp" > /dev/null
+            mv "$file.tmp" "$file"
+          }
+          if [[ "$AMTRAK_UPDATED" != true ]]; then reuse trains; fi
+          if [[ "$FREIGHT_UPDATED" != true ]]; then reuse freight; fi
+          if [[ "$HERITAGE_FETCHED" != true ]]; then
+            reuse heritage_raw
+            reuse heritage-symbol-routes
+          fi
+
+      - name: Look up Heritage Units symbol routes
+        if: steps.refresh.outputs.heritage_fetched == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python backend/heritage/symbol_routes.py
 
       - name: Upload website files
         uses: actions/upload-pages-artifact@v4

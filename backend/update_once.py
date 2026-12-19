@@ -44,20 +44,21 @@ def write_status(status):
 
 
 def main():
-    success = run_script("AMTRAK UPDATE", AMTRAK_COLLECTOR)
+    amtrak_updated = run_script("AMTRAK UPDATE", AMTRAK_COLLECTOR)
+    heritage_fetched = run_script("HERITAGE UNITS DOWNLOAD", HERITAGE_FETCHER)
+    freight_updated = heritage_fetched and run_script("HERITAGE FREIGHT PROCESSING", HERITAGE_COLLECTOR)
 
-    if success:
-        success = run_script(
-            "HERITAGE UNITS DOWNLOAD",
-            HERITAGE_FETCHER
-        )
+    output_path = os.environ.get("GITHUB_OUTPUT")
+    if output_path:
+        with open(output_path, "a", encoding="utf-8") as output:
+            for name, updated in {
+                "amtrak_updated": amtrak_updated,
+                "heritage_fetched": heritage_fetched,
+                "freight_updated": freight_updated,
+            }.items():
+                print(f"{name}={str(updated).lower()}", file=output)
 
-    if success:
-        success = run_script(
-            "HERITAGE FREIGHT PROCESSING",
-            HERITAGE_COLLECTOR
-        )
-
+    success = amtrak_updated and freight_updated
     write_status("READY" if success else "FAILED")
     return 0 if success else 1
 

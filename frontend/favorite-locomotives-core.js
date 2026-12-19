@@ -84,5 +84,26 @@
   function nearBlueRoute(lat, lon, segments) {
     return lon >= -77.46 && lon <= -74.18 ? nearAlertRoute(lat, lon, segments) : null;
   }
-  return { unitKey, unitLabel, entryKey, mainRouteFeature, withinRouteEnds, alertSegments, nearAlertRoute, blueSegments, nearBlueRoute, createWatcher };
+  const uticaLongitude = -75.223937;
+  const westOfUtica = new Set(['ROM', 'SYR', 'ROC', 'BUF', 'BFX', 'NFL']);
+  const eastOfUtica = new Set(['AMS', 'SDY', 'ALB']);
+  function approachingUtica(train) {
+    if (!Array.isArray(train?.stations) || !Number.isFinite(train.lon)) return false;
+    if (train.trainState && String(train.trainState).toLowerCase() !== 'active') return false;
+    const stopStatus = stop => String(stop?.status ?? '').trim().toLowerCase();
+    const uticaIndex = train.stations.findIndex(stop => stop?.code === 'UCA');
+    if (uticaIndex <= 0 || stopStatus(train.stations[uticaIndex]) !== 'enroute') return false;
+    if (train.stations.slice(uticaIndex + 1).some(stop => ['departed', 'station'].includes(stopStatus(stop)))) return false;
+
+    // The stop order is more reliable than a compass heading on a curve or at another station.
+    const priorCorridorStop = train.stations.slice(0, uticaIndex).reverse().find(stop =>
+      westOfUtica.has(stop?.code) || eastOfUtica.has(stop?.code));
+    const offset = train.lon - uticaLongitude;
+    if (Math.abs(offset) <= 0.004) return true; // Allow small position errors at the platform.
+    if (priorCorridorStop) return westOfUtica.has(priorCorridorStop.code) ? offset < 0 : offset > 0;
+    const heading = String(train.heading ?? '').trim().toUpperCase();
+    if (/^[NSEW]{1,3}$/.test(heading)) return heading.includes(offset < 0 ? 'E' : 'W');
+    return heading.includes(offset < 0 ? 'EAST' : 'WEST');
+  }
+  return { unitKey, unitLabel, entryKey, mainRouteFeature, withinRouteEnds, alertSegments, nearAlertRoute, blueSegments, nearBlueRoute, approachingUtica, createWatcher };
 });

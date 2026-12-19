@@ -20,17 +20,17 @@ function fixture(t) {
   return { options, setData, status: () => JSON.parse(fs.readFileSync(options.statusFile)), state: () => JSON.parse(fs.readFileSync(options.stateFile)) };
 }
 const accepted = async () => ({ ok: true, json: async () => ({ id: 'notification-id' }) });
-test('report collection applies main-route geometry, railroad exclusions and stable identities', () => {
+test('report collection uses blue-corridor positions and the locomotive railroad', () => {
   const segments = core.alertSegments(geometry);
   const events = collectEvents(data([
     location([report('utica'), report('utica'), report('ns', { loco: 'NS8104' }), report('ns-operator', { train: 'NS 269' }), report('unknown-time', { spottedOn: null })]),
     location([report('boston', { loco: 'BNSF537' })], { lat: 42.352, lon: -71.055, name: 'Boston, MA' }),
     location([report('outside')], { lat: 44, lon: -76 }),
   ]), segments);
-  assert.deepEqual(events.map(event => event.unit).sort(), ['CSX1976'], 'Boston reports are outside the replacement Fairport–Amsterdam alert area');
+  assert.deepEqual(events.map(event => event.unit).sort(), ['CSX1976', 'CSX1976'], 'A train symbol does not suppress an eligible locomotive sighting');
   assert.equal(allowedReport(report('foreign', { loco: 'BNSF537' })), true);
-  for (const train of ['UP Z123', 'CN 123', 'CPKC 234', 'MHWA 250', 'Norfolk Southern 269', 'Wheeling & Lake Erie 262']) assert.equal(allowedReport(report('excluded', { train })), false, train);
-  const event = events.find(event => event.unit === 'CSX1976');
+  assert.equal(allowedReport(report('outside-choices', { loco: 'UP1988' })), false);
+  const event = events.find(event => event.train === 'CSX M001');
   assert.equal(event.key, collectEvents(data([location([report('utica')])]), segments)[0].key);
   const payload = messageFor(event);
   assert.equal(payload.included_segments, undefined, 'preference filters replace the broad all-user broadcast');
@@ -59,7 +59,7 @@ test('missing key and stale/future reports never generate a backlog of notificat
   f.setData(data([location([report('seen-without-key')])]));
   assert.equal((await run({ ...f.options, apiKey: '', fetcher })).state, 'needs_key');
   f.setData(data([location([
-    report('seen-without-key'), report('old', { spottedOn: Math.floor(now / 1000) - 3601 }),
+    report('seen-without-key'), report('old', { spottedOn: Math.floor(now / 1000) - 12 * 3600 - 1 }),
     report('future', { spottedOn: Math.ceil(now / 1000) + 301 }),
     report('other-railroad', { loco: 'UP1988' }),
   ])]));
@@ -102,22 +102,31 @@ test('malformed source never produces notifications and publishes a service erro
   assert.equal(fs.existsSync(f.options.stateFile), false);
 });
 
-test('live Amtrak uses fresh blue-corridor positions and stable per-service identity', () => {
+test('live Amtrak alerts on both approaches to Utica with fresh positions and one identity per service', () => {
  const segments=core.blueSegments(geometry);
- const train={trainNum:48, trainID:'48-service', lat:43.104,lon:-75.224,lastValTS:new Date(now).toISOString(),stations:[{code:'UCA',schDep:'2026-12-13T14:00:00Z'}],heading:'East',routeName:'Lake Shore Limited'};
+ const train={trainNum:48, trainID:'48-service', lat:43.104,lon:-75.234,lastValTS:new Date(now).toISOString(),stations:[{code:'SYR',status:'Departed',schDep:'2026-12-13T14:00:00Z'},{code:'UCA',status:'Enroute'},{code:'AMS',status:'Enroute'}],heading:'NE',routeName:'Lake Shore Limited'};
  const first=collectAmtrak({48:[train]},segments,now);
  assert.equal(first.length,1);
  assert.equal(first[0].railroad,'AMTRAK');
  assert.equal(collectAmtrak({48:[{...train,lastValTS:new Date(now+60000).toISOString()}]},segments,now)[0].key,first[0].key);
- for(const patch of [{lon:-71.055,lat:42.352},{lastValTS:new Date(now-900001).toISOString()},{stations:[]}]) assert.equal(collectAmtrak({48:[{...train,...patch}]},segments,now).length,0);
- assert.match(messageFor(first[0]).contents.en,/Amtrak 48 reported/);
+ const [syracuse, utica, amsterdam] = train.stations;
+ const westbound = { ...train, lon: -75.214, heading: 'NW', stations: [{ ...amsterdam, status: 'Departed' }, utica, { ...syracuse, status: 'Enroute' }] };
+ assert.equal(collectAmtrak({ 63: [westbound] }, segments, now).length, 1);
+ for(const patch of [
+   {lon:-71.055,lat:42.352}, {lon:-75.214}, {trainState:'Completed'},
+   {lastValTS:new Date(now-900001).toISOString()}, {stations:[]},
+   {stations:[syracuse,{...utica,status:'Departed'},amsterdam]},
+   {stations:[syracuse,{...utica,status:'Station'},amsterdam]},
+   {stations:[syracuse,utica,{...amsterdam,status:'Departed'}]},
+ ]) assert.equal(collectAmtrak({48:[{...train,...patch}]},segments,now).length,0);
+ assert.match(messageFor(first[0]).contents.en,/Amtrak 48 is approaching Utica/);
 });
 test('Amtrak upgrade baselines silently and later services notify only once; bad Amtrak does not block heritage', async t=>{
  const f=fixture(t), requests=[];
  const fetcher=async(url,request)=>{requests.push(JSON.parse(request.body));return accepted();};
  f.setData(data([location([report('initial')])]));
  await run({...f.options,fetcher});
- const train={trainNum:48,trainID:'first',lat:43.104,lon:-75.224,lastValTS:new Date(now).toISOString(),stations:[{code:'UCA',schDep:'2026-12-13'}]};
+ const train={trainNum:48,trainID:'first',lat:43.104,lon:-75.224,lastValTS:new Date(now).toISOString(),stations:[{code:'SYR',status:'Departed',schDep:'2026-12-13'},{code:'UCA',status:'Enroute'}]};
  await run({...f.options,fetcher,amtrakData:{48:[train]}});
  assert.equal(requests.length,0);
  const amtrakData={48:[train,{...train,trainID:'second',trainNum:49}]};
@@ -127,4 +136,26 @@ test('Amtrak upgrade baselines silently and later services notify only once; bad
  f.setData(data([location([report('initial'),report('fresh')])]));
  const result=await run({...f.options,fetcher,amtrakData:{error:'bad'}});
  assert.equal(result.amtrak_error,true);assert.equal(result.submitted,1);
+});
+
+test('an unseen Heritage sighting survives a delayed poll and alerts once', async t => {
+  const f = fixture(t);
+  f.setData(data([]));
+  await run(f.options);
+  const fiveHoursAgo = Math.floor(now / 1000) - 5 * 3600;
+  f.setData(data([location([report('delayed', { spottedOn: fiveHoursAgo, train: 'NS 269' })])]));
+  assert.deepEqual((await run({ ...f.options, fetcher: accepted })).submitted_by_source, { amtrak: 0, heritage: 1 });
+  assert.equal((await run({ ...f.options, fetcher: accepted })).submitted, 0);
+});
+
+test('a failed Heritage refresh does not suppress approaching Amtrak or send a stale Heritage file', async t => {
+  const f = fixture(t);
+  f.setData(data([]));
+  await run({ ...f.options, amtrakData: {} });
+  f.setData(data([location([report('stale-file')])]));
+  const train = { trainNum: 48, lat: 43.104, lon: -75.234, lastValTS: new Date(now).toISOString(),
+    stations: [{ code: 'SYR', status: 'Departed' }, { code: 'UCA', status: 'Enroute' }] };
+  const result = await run({ ...f.options, amtrakData: { 48: [train] }, heritageUnavailable: true, fetcher: accepted });
+  assert.equal(result.heritage_error, true);
+  assert.deepEqual(result.submitted_by_source, { amtrak: 1, heritage: 0 });
 });

@@ -374,8 +374,10 @@
     for (const train of trains) {
       const id = JSON.stringify(["amtrak", train.trainID ?? train.trainNum, train.routeName]);
       const bearing = headingBearing(train.heading);
+      const positionTime = Date.parse(train.lastValTS);
+      const approachingUtica = favoriteCore.approachingUtica(train) && Boolean(favoriteCore.nearBlueRoute(train.lat, train.lon, blueAlertSegments));
       const preview = bearing === null ? null : { id, number: train.trainNum, position: [train.lon, train.lat], bearing };
-      if (preview) previews.push({ ...preview, positionTime: Date.parse(train.lastValTS), speed: Number(train.velocity ?? NaN) });
+      if (preview) previews.push({ ...preview, positionTime, approachingUtica, speed: Number(train.velocity ?? NaN) });
       const previewButton = preview ? '<button type="button" class="fit-route p42-preview-button">View 3D train</button>' : '';
       const marker = L.marker([train.lat, train.lon], { icon: markerIcon("AMTRAK", train.trainNum, "passenger"), keyboard: true, title: `Amtrak ${train.trainNum}` })
         .bindPopup(amtrakPopup(train) + previewButton + '<p class="train-route-status" aria-live="polite"></p>', { maxWidth: 340, minWidth: 265, maxHeight: 260 })
@@ -391,8 +393,8 @@
         id,
         marker, title: `Amtrak ${train.trainNum}`, subtitle: train.routeName || "Live Amtrak",
         kind: "Live Amtrak", railroad: "AMTRAK", image: amtrakImage(false),
-        favoriteAlertEligible: Boolean(favoriteCore.nearBlueRoute(train.lat, train.lon, blueAlertSegments)),
-        reportedAt: Date.parse(train.lastValTS),
+        favoriteAlertEligible: approachingUtica,
+        reportedAt: positionTime,
         details: [["Timing", timing.label], ["Next stop", next?.name || next?.code], ["Utica status", utica?.status],
           ["Estimated Utica arrival", Number.isFinite(uticaArrival) ? stopTime(uticaArrival, utica.tz) : null],
           ["Position updated", Number.isFinite(Date.parse(train.lastValTS)) ? new Date(train.lastValTS).toLocaleString() : null]],
@@ -402,7 +404,7 @@
     }
     trainDirectory.amtrak = entries;
     window.updateAmtrakP42?.(previews);
-    window.notifyAmtrakCameraApproaches?.(previews.filter(preview => favoriteCore.nearBlueRoute(preview.position[1], preview.position[0], blueAlertSegments)));
+    window.notifyAmtrakCameraApproaches?.(previews.filter(preview => preview.approachingUtica));
     return trains.length;
   }
 

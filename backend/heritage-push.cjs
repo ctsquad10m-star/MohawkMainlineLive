@@ -7,22 +7,19 @@ const core = require('../frontend/favorite-locomotives-core.js');
 const preferences = require('../frontend/report-preferences-core.js');
 const APP_ID = 'f736e3f4-32bf-4739-8fbc-8a43c8f54fde';
 const SITE = 'https://ctsquad10m-star.github.io/MohawkMainlineLive';
-const MAX_AGE = 3_600_000, RETENTION = 7 * 86_400_000;
+const HERITAGE_MAX_AGE = 12 * 3_600_000, RETENTION = 7 * 86_400_000;
 const area = 'Fairport NY–Amsterdam NY blue corridor';
 const clean = value => String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120);
 
 function allowedReport(report) {
-  if (!report || !core.unitKey(report.loco)) return false;
-  const symbol = clean(report.train).toUpperCase();
-  // Preserve the map's four-railroad rule, including explicitly identified train operators.
-  return !/^(?:MHWA|NS|CN|CPKC|CP|UP|WE|WLE)(?=[\s#-]|\d|$)|NORFOLK\s+SOUTHERN|WHEELING\s+(?:&|AND)\s+LAKE\s+ERIE/.test(symbol);
+  // Subscribers select the reported locomotive's railroad, regardless of its train symbol.
+  return Boolean(core.unitKey(report?.loco));
 }
 function collectEvents(data, segments) {
   if (!Array.isArray(data?.raw?.map)) throw new Error('Heritage source has no valid map reports');
   const events = new Map();
   for (const location of data.raw.map) {
     if (!Number.isFinite(location?.lat) || !Number.isFinite(location?.lon)) continue;
-    if (location.lon < -77.46 || location.lon > -74.18) continue;
     const corridor = core.nearBlueRoute(location.lat, location.lon, segments);
     if (!corridor) continue;
     for (const report of Array.isArray(location.reports) ? location.reports : []) {
@@ -39,7 +36,7 @@ function collectEvents(data, segments) {
 }
 function collectAmtrak(data, segments, now) {
   if (!data || typeof data !== 'object' || Array.isArray(data) || !Object.values(data).every(Array.isArray)) throw new Error('Invalid live Amtrak feed');
-  return Object.values(data).flat().filter(train => Array.isArray(train?.stations) && train.stations.some(stop => stop?.code === 'UCA') && core.nearBlueRoute(train.lat, train.lon, segments)).flatMap(train => {
+  return Object.values(data).flat().filter(train => core.approachingUtica(train) && core.nearBlueRoute(train.lat, train.lon, segments)).flatMap(train => {
     const reportedAt = Date.parse(train.lastValTS);
     if (!Number.isFinite(reportedAt) || now - reportedAt > 900_000 || reportedAt > now + 300_000) return [];
     const serviceDate = String(train.stations[0]?.schDep || train.stations[0]?.schArr || train.lastValTS).slice(0, 10);
@@ -57,8 +54,8 @@ function messageFor(event) {
   const reported = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York', timeZoneName: 'short' }).format(event.reportedAt);
   return {
     app_id: APP_ID, target_channel: 'push', filters: preferences.filters(event.source || 'heritage', event.railroad || (event.unit.startsWith('AMTK') ? 'AMTRAK' : event.unit.match(/^[A-Z]+/)[0])),
-    headings: { en: event.source === 'amtrak' ? 'UCA TRACKR · Amtrak in the corridor' : 'UCA TRACKR · Heritage unit report' },
-    contents: { en: `${event.source === 'amtrak' ? event.unit : core.unitLabel(event.unit)} reported near ${event.location}${event.direction ? ` · ${event.direction}` : ''}${event.train ? ` · ${event.train}` : ''}. Reported ${reported}.` },
+    headings: { en: event.source === 'amtrak' ? 'UCA TRACKR · Amtrak approaching Utica' : 'UCA TRACKR · Heritage unit report' },
+    contents: { en: `${event.source === 'amtrak' ? `${event.unit} is approaching Utica in ${event.location}` : `${core.unitLabel(event.unit)} reported near ${event.location}`}${event.direction ? ` · ${event.direction}` : ''}${event.train ? ` · ${event.train}` : ''}. Reported ${reported}.` },
     url: `${SITE}/map-embed.html#trains`, chrome_web_icon: `${SITE}/icons/icon-256.png`,
     ttl: 900, idempotency_key: idempotencyKey,
     data: { source: event.source || 'heritage', railroad: event.railroad || (event.unit.startsWith('AMTK') ? 'AMTRAK' : event.unit.match(/^[A-Z]+/)[0]) },
@@ -76,24 +73,32 @@ function readState(file) {
   } catch (_) { /* Missing or invalid history starts with a silent baseline. */ }
   return null;
 }
-async function run({ dataFile, geometryFile, stateFile, statusFile, apiKey = '', now = Date.now(), fetcher = fetch, amtrakData, amtrakError, log = console.log }) {
-  const status = { configured: Boolean(apiKey.trim()), state: 'checking', checked_at: new Date(now).toISOString(), area, submitted: 0, no_subscribers: 0 };
+async function run({ dataFile, geometryFile, stateFile, statusFile, apiKey = '', now = Date.now(), fetcher = fetch, amtrakData, amtrakError, heritageUnavailable = false, log = console.log }) {
+  const status = { configured: Boolean(apiKey.trim()), state: 'checking', checked_at: new Date(now).toISOString(), area, submitted: 0, submitted_by_source: { amtrak: 0, heritage: 0 }, no_subscribers: 0 };
   let state;
   try {
     const geometry = JSON.parse(fs.readFileSync(geometryFile, 'utf8'));
     const segments = core.blueSegments(geometry);
     if (!segments.length) throw new Error('Alert route has no matching segments');
-    const heritageEvents = collectEvents(JSON.parse(fs.readFileSync(dataFile, 'utf8')), segments);
     let amtrakEvents = [];
     if (amtrakData) {
       try { amtrakEvents = collectAmtrak(amtrakData, segments, now); }
       catch (_) { amtrakError = true; amtrakData = undefined; }
     }
-    const events = [...heritageEvents, ...amtrakEvents];
+    let heritageEvents = [];
+    if (!heritageUnavailable) {
+      try { heritageEvents = collectEvents(JSON.parse(fs.readFileSync(dataFile, 'utf8')), segments); }
+      catch (error) {
+        if (!amtrakData) throw error;
+        heritageUnavailable = true;
+      }
+    }
+    const events = [...amtrakEvents, ...heritageEvents];
     if (amtrakError) status.amtrak_error = true;
+    if (heritageUnavailable) status.heritage_error = true;
     state = readState(stateFile);
     if (!state || !status.configured) {
-      state = { version: 1, initializedAt: state?.initializedAt || now, amtrakInitialized: Boolean(amtrakData), seen: Object.fromEntries(events.map(event => [event.key, event.reportedAt])) };
+      state = { version: 1, initializedAt: state?.initializedAt || now, amtrakInitialized: Boolean(amtrakData), heritageInitialized: !heritageUnavailable, seen: Object.fromEntries(events.map(event => [event.key, event.reportedAt])) };
       status.state = status.configured ? 'baseline' : 'needs_key';
       log(status.configured ? 'Push history initialized without replaying existing reports.' : 'Phone alert sender is waiting for ONESIGNAL_APP_API_KEY. Existing reports were baselined.');
       return status;
@@ -102,11 +107,18 @@ async function run({ dataFile, geometryFile, stateFile, statusFile, apiKey = '',
       for (const event of amtrakEvents) state.seen[event.key] = event.reportedAt;
       state.amtrakInitialized = true;
     }
+    if (!heritageUnavailable && state.heritageInitialized === false) {
+      for (const event of heritageEvents) state.seen[event.key] = event.reportedAt;
+      state.heritageInitialized = true;
+    }
     let attempts = 0;
     for (const event of events) {
       if (Object.hasOwn(state.seen, event.key)) continue;
       const age = now - event.reportedAt;
-      if (age > MAX_AGE || age < -300_000) { state.seen[event.key] = event.reportedAt; continue; }
+      if (event.source === 'heritage' && (age > HERITAGE_MAX_AGE || age < -300_000)) {
+        state.seen[event.key] = event.reportedAt;
+        continue;
+      }
       if (attempts >= 10) continue; // A burst drains across subsequent data refreshes.
       attempts++;
       let response;
@@ -120,6 +132,7 @@ async function run({ dataFile, geometryFile, stateFile, statusFile, apiKey = '',
       const result = await response.json();
       if (typeof result.id === 'string' && result.id) {
         status.submitted++;
+        status.submitted_by_source[event.source]++;
         state.lastAcceptedAt = now;
       } else if (/not subscribed|no (?:subscribed|eligible|subscribers)/i.test(JSON.stringify(result.errors || ''))) {
         status.no_subscribers++;
@@ -147,7 +160,7 @@ if (require.main === module) {
   (async () => {
   let amtrakData, amtrakError = false;
   try { const response = await fetch('https://api.amtraker.com/v3/trains', { signal: AbortSignal.timeout(20_000) }); if (!response.ok) throw new Error('Amtrak unavailable'); amtrakData = await response.json(); } catch (_) { amtrakError = true; }
-  return run({ amtrakData, amtrakError, dataFile: path.join(root, 'frontend/data/heritage_raw.json'), geometryFile: path.join(root, 'frontend/data/mohawk.geojson'),
+  return run({ amtrakData, amtrakError, heritageUnavailable: process.env.HERITAGE_REFRESHED === 'false', dataFile: path.join(root, 'frontend/data/heritage_raw.json'), geometryFile: path.join(root, 'frontend/data/mohawk.geojson'),
     stateFile: path.join(root, '.push-state/state.json'), statusFile: path.join(root, 'frontend/data/push-status.json'), apiKey: process.env.ONESIGNAL_APP_API_KEY || '' })
   })().catch(error => { console.error(error.message); process.exitCode = 1; });
 }

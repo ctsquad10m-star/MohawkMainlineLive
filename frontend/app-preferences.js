@@ -125,13 +125,16 @@
       if (!['Heritage Units sighting', 'Live Amtrak'].includes(entry.kind) || !entry.favoriteAlertEligible || seenReports.has(entry.id)) continue;
       const source = entry.kind === 'Live Amtrak' ? 'amtrak' : 'heritage';
       if (!(source === 'amtrak' ? data.amtrakReady : data.heritageReady)) continue;
+      const maxAge = source === 'amtrak' ? 15 * 60_000 : 12 * 3_600_000;
+      const age = Date.now() - entry.reportedAt;
+      if (!Number.isFinite(age) || age > maxAge || age < -300_000) continue;
       seenReports.add(entry.id);
-      if (reportBaselines.has(source) && entry.favoriteAlertEligible && Number.isFinite(entry.reportedAt) && Date.now() - entry.reportedAt < 3_600_000 && entry.reportedAt <= Date.now() + 300_000 && window.ReportPreferences?.notifies(entry) !== false && !window.TrainFavorites?.handlesAlert(entry)) fresh.push(entry);
+      if (reportBaselines.has(source) && window.ReportPreferences?.notifies(entry) !== false && !window.TrainFavorites?.handlesAlert(entry)) fresh.push(entry);
     }
     if (preferences.alerts && fresh.length) {
       alert.hidden = false;
       alertText.textContent = fresh.length === 1
-        ? `${fresh[0].kind === 'Live Amtrak' ? 'Amtrak in the blue corridor' : 'New Heritage Units report'}: ${fresh[0].title} · ${fresh[0].subtitle}.`
+        ? `${fresh[0].kind === 'Live Amtrak' ? 'Amtrak approaching Utica' : 'New Heritage Units report'}: ${fresh[0].title} · ${fresh[0].subtitle}.`
         : `${fresh.length} new train reports in the blue corridor. Latest update includes ${fresh[0].title}.`;
     }
     if (data.amtrakReady) reportBaselines.add('amtrak');
